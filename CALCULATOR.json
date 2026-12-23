@@ -1,0 +1,9 @@
+{
+    "service": "EC2",
+    "description": "",
+    "analysisPeriodHours": 30,
+    "resourceId": "",
+    "currentResourceSettings": {
+        "instanceType": ""
+    }
+}

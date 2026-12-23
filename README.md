@@ -50,6 +50,27 @@ Exemplo:
 go run . ec2 m5.large 10
 ```
 
+Também é possível calcular a partir do [CALCULATOR.json](CALCULATOR.json):
+
+```json
+{
+    "service": "EC2",
+    "description": "",
+    "analysisPeriodHours": 30,
+    "resourceId": "",
+    "currentResourceSettings": {
+        "instanceType": "m5.large"
+    }
+}
+```
+
+```bash
+go run . ec2
+```
+
+Nesse modo, o CLI usa `analysisPeriodHours` como período de utilização e
+`currentResourceSettings.instanceType` como tipo da instância.
+
 Saída ilustrativa:
 
 ```text
