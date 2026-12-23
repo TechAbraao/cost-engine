@@ -4,6 +4,13 @@ CLI em Go para consultar preços públicos da AWS e calcular uma estimativa de c
 
 Atualmente, o projeto disponibiliza o cálculo de instâncias EC2 sob demanda.
 
+| Tipo de Serviço | Disponível no CLI | Disponível no JSON Calculator |
+| --- | :---: | :---: |
+| EC2 | Sim | Sim |
+| S3 | Não | Não |
+| Lambda | Não | Não |
+| Glue | Não | Não |
+
 ## Pré-requisitos
 
 - Go 1.27 ou superior
