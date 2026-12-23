@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/TechAbraao/aws-cost-simulator/cmd"
-	"github.com/TechAbraao/aws-cost-simulator/cmd/commands"
+	"github.com/TechAbraao/cost-engine/cmd"
+	"github.com/TechAbraao/cost-engine/cmd/commands"
 )
 
 func main() {

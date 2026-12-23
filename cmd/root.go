@@ -2,13 +2,14 @@ package cmd
 
 import (
 	"fmt"
-	"github.com/spf13/cobra"
 	"os"
+
+	"github.com/spf13/cobra"
 )
 
 var RootCmd = &cobra.Command{
-	Use:   "aws-cost",
-	Short: "AWS Cost Simulator",
+	Use:   "cost-engine",
+	Short: "Cost Engine",
 }
 
 func Execute() {

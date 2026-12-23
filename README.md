@@ -1,4 +1,4 @@
-# AWS Cost Simulator
+# Cost Engine
 
 CLI em Go para consultar preços públicos da AWS e calcular uma estimativa de custo com base no tempo de utilização de recursos.
 
@@ -31,8 +31,8 @@ aws configure
 Clone o projeto e baixe suas dependências:
 
 ```bash
-git clone https://github.com/TechAbraao/aws-cost-simulator.git
-cd aws-cost-simulator
+git clone https://github.com/TechAbraao/cost-engine.git
+cd cost-engine
 go mod tidy
 ```
 
@@ -54,7 +54,7 @@ Saída ilustrativa:
 
 ```text
 *==================================*
-*      AWS PRICING SIMULATOR        *
+*         COST ENGINE               *
 *==================================*
 
 * Instância: m5.large
@@ -76,8 +76,8 @@ go run . ec2 --help
 Para compilar o executável:
 
 ```bash
-go build -o bin/aws-cost .
-./bin/aws-cost ec2 m5.large 10
+go build -o bin/cost-engine .
+./bin/cost-engine ec2 m5.large 10
 ```
 
 ## Como funciona

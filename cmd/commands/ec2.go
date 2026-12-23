@@ -2,11 +2,12 @@ package commands
 
 import (
 	"fmt"
-	"github.com/TechAbraao/aws-cost-simulator/internal/provider"
-	"github.com/TechAbraao/aws-cost-simulator/internal/services"
-	"github.com/TechAbraao/aws-cost-simulator/internal/calculator"
-	"github.com/spf13/cobra"
 	"strconv"
+
+	"github.com/TechAbraao/cost-engine/internal/calculator"
+	"github.com/TechAbraao/cost-engine/internal/provider"
+	"github.com/TechAbraao/cost-engine/internal/services"
+	"github.com/spf13/cobra"
 )
 
 func NewEC2Command() *cobra.Command {
@@ -22,7 +23,7 @@ func NewEC2Command() *cobra.Command {
 				return fmt.Errorf("horas inválidas: %q", args[1])
 			}
 
-			hourlyRate, err := services.GetAWSEC2HourlyRate(
+			hourlyRate, sku, err := services.GetAWSEC2HourlyRate(
 				provider.GetPricingClient(),
 				instanceType,
 			)
@@ -30,17 +31,17 @@ func NewEC2Command() *cobra.Command {
 				return err
 			}
 
-			var estimateCost float64 = (hourlyRate*hours)
+			var estimateCost float64 = (hourlyRate * hours)
 			newHttpClient := calculator.NewClient()
-			status, estimatedCostInDollar := calculator.USDToBRL(newHttpClient, estimateCost)
-			fmt.Printf("DEBUG STATUS: %v\n", status)
+			_, estimatedCostInDollar := calculator.USDToBRL(newHttpClient, estimateCost)
 
 			fmt.Println()
 			fmt.Println("*==================================*")
-			fmt.Println("*      AWS PRICING SIMULATOR	   *")
+			fmt.Println("*         COST ENGINE           *")
 			fmt.Println("*==================================*")
 			fmt.Println()
 			fmt.Printf("* Instância: %s\n", instanceType)
+			fmt.Printf("* SKU: %s\n", sku)
 			fmt.Printf("* Tempo utilizado: %.2f horas\n", hours)
 			fmt.Printf("* Taxa: US$ %.6f por hora\n", hourlyRate)
 			fmt.Println()

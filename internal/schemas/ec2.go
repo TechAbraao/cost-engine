@@ -1,6 +1,9 @@
 package schemas
 
 type EC2Terms struct {
+	Product struct {
+		SKU string `json:"sku"`
+	} `json:"product"`
 	Terms struct {
 		OnDemand map[string]struct {
 			PriceDimensions map[string]struct {
