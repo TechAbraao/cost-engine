@@ -2,13 +2,14 @@ package commands
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
-
+	"encoding/json"
 	"github.com/TechAbraao/cost-engine/internal/calculator"
 	"github.com/TechAbraao/cost-engine/internal/provider"
 	"github.com/TechAbraao/cost-engine/internal/services"
+	"github.com/TechAbraao/cost-engine/internal/validators"
 	"github.com/spf13/cobra"
+	"strconv"
+	"strings"
 )
 
 func NewEC2Command() *cobra.Command {
@@ -17,37 +18,47 @@ func NewEC2Command() *cobra.Command {
 		Short: "Calcula o custo de uma instância EC2",
 		Args:  cobra.RangeArgs(0, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			instanceType, hours, err := ResolveEC2Input(args)
+			input, err := ResolveEC2Configuration(args)
 			if err != nil {
 				return err
 			}
 
+			settingsJSON, err := json.MarshalIndent(input.CurrentResourceSettings, "", "  ")
+			if err != nil {
+				return fmt.Errorf("formatar configurações do recurso: %w", err)
+			}
+
+			_, err = validators.ValidateCurrentResourceSettings(settingsJSON)
+			if err != nil {
+				return nil
+			}
+
 			hourlyRate, sku, err := services.GetAWSEC2HourlyRate(
 				provider.GetPricingClient(),
-				instanceType,
+				input.InstanceType,
 			)
 			if err != nil {
 				return err
 			}
 
-			var estimateCost float64 = (hourlyRate * hours)
+			estimateCost := hourlyRate * input.Hours
 			newHttpClient := calculator.NewClient()
-			_, estimatedCostInDollar := calculator.USDToBRL(newHttpClient, estimateCost)
+			_, estimatedCostInBRL := calculator.USDToBRL(newHttpClient, estimateCost)
 
 			fmt.Println()
-			fmt.Println("*==================================*")
-			fmt.Println("*         COST ENGINE           *")
-			fmt.Println("*==================================*")
-			fmt.Println()
-			fmt.Printf("* Instância: %s\n", instanceType)
-			fmt.Printf("* SKU: %s\n", sku)
-			fmt.Printf("* Tempo utilizado: %.2f horas\n", hours)
-			fmt.Printf("* Taxa: US$ %.6f por hora\n", hourlyRate)
-			fmt.Println()
-			fmt.Println("--------------------------------")
-			fmt.Println()
-			fmt.Printf("* Custo estimado em USD: US$ %.6f\n", hourlyRate*hours)
-			fmt.Printf("* Custo estimado em BRL: R$ %.6f\n", estimatedCostInDollar)
+			fmt.Println("  EC2 | ESTIMATIVA DE CUSTO")
+			fmt.Println("----------------------------------------")
+			fmt.Println("  RECURSO")
+			fmt.Printf("  %-20s %s\n", "> Região configurada:", input.Region)
+			fmt.Println("  > Configurações:")
+			fmt.Printf("  %s\n", strings.ReplaceAll(string(settingsJSON), "\n", "\n  "))
+			fmt.Printf("  %-20s %s\n", "> SKU:", sku)
+			fmt.Printf("  %-20s %.2f horas\n", "> Tempo utilizado:", input.Hours)
+			fmt.Printf("  %-20s US$ %.6f\n", "> Custo por hora:", hourlyRate)
+			fmt.Println("----------------------------------------")
+			fmt.Println("  CUSTO ESTIMADO")
+			fmt.Printf("  %-20s US$ %.6f\n", "> Total em USD:", estimateCost)
+			fmt.Printf("  %-20s R$ %.6f\n", "> Total em BRL:", estimatedCostInBRL)
 			fmt.Println()
 			return nil
 		},
@@ -55,43 +66,92 @@ func NewEC2Command() *cobra.Command {
 }
 
 func ResolveEC2Input(args []string) (string, float64, error) {
+	input, err := ResolveEC2Configuration(args)
+	if err != nil {
+		return "", 0, err
+	}
+	return input.InstanceType, input.Hours, nil
+}
+
+type EC2Input struct {
+	InstanceType            string
+	Hours                   float64
+	Region                  string
+	CurrentResourceSettings json.RawMessage
+}
+
+func ResolveEC2Configuration(args []string) (EC2Input, error) {
 	if len(args) == 2 {
 		instanceType := strings.TrimSpace(args[0])
 		if instanceType == "" {
-			return "", 0, fmt.Errorf("tipo da instância não pode estar vazio")
+			return EC2Input{}, fmt.Errorf("tipo da instância não pode estar vazio")
 		}
 
 		hours, err := strconv.ParseFloat(args[1], 64)
 		if err != nil || hours < 0 {
-			return "", 0, fmt.Errorf("horas inválidas: %q", args[1])
+			return EC2Input{}, fmt.Errorf("horas inválidas: %q", args[1])
 		}
 
-		return instanceType, hours, nil
+		settings, err := json.Marshal(struct {
+			InstanceType    string `json:"instanceType"`
+			OperatingSystem string `json:"operatingSystem"`
+		}{InstanceType: instanceType})
+		if err != nil {
+			return EC2Input{}, fmt.Errorf("serializar configurações da instância: %w", err)
+		}
+
+		return EC2Input{
+			InstanceType:            instanceType,
+			Hours:                   hours,
+			Region:                  "us-east-1",
+			CurrentResourceSettings: settings,
+		}, nil
 	}
 
 	if len(args) == 1 {
-		return "", 0, fmt.Errorf("informe o tipo da instância e as horas, ou nenhum argumento para usar CALCULATOR.json")
+		return EC2Input{}, fmt.Errorf("informe o tipo da instância e as horas, ou nenhum argumento para usar CALCULATOR.json")
 	}
 
 	config, err := calculator.LoadCalculatorConfig(calculator.CalculatorConfigFile)
 	if err != nil {
-		return "", 0, err
+		return EC2Input{}, err
 	}
 
 	if !strings.EqualFold(strings.TrimSpace(config.Service), "EC2") {
-		return "", 0, fmt.Errorf("serviço inválido em %s: esperado EC2, encontrado %q", calculator.CalculatorConfigFile, config.Service)
+		return EC2Input{}, fmt.Errorf("serviço inválido em %s: esperado EC2, encontrado %q", calculator.CalculatorConfigFile, config.Service)
 	}
 
-	instanceType := strings.TrimSpace(config.CurrentResourceSettings.InstanceType)
+	if len(config.CurrentResourceSettings) == 0 {
+		return EC2Input{}, fmt.Errorf("currentResourceSettings não pode estar vazio em %s", calculator.CalculatorConfigFile)
+	}
+
+	var resourceSettings struct {
+		InstanceType string `json:"instanceType"`
+	}
+	if err := json.Unmarshal(config.CurrentResourceSettings, &resourceSettings); err != nil {
+		return EC2Input{}, fmt.Errorf("interpretar currentResourceSettings em %s: %w", calculator.CalculatorConfigFile, err)
+	}
+
+	instanceType := strings.TrimSpace(resourceSettings.InstanceType)
 	if instanceType == "" {
-		return "", 0, fmt.Errorf("currentResourceSettings.instanceType não pode estar vazio em %s", calculator.CalculatorConfigFile)
+		return EC2Input{}, fmt.Errorf("currentResourceSettings.instanceType não pode estar vazio em %s", calculator.CalculatorConfigFile)
 	}
 
 	if config.AnalysisPeriodHours < 0 {
-		return "", 0, fmt.Errorf("analysisPeriodHours inválido em %s: deve ser maior ou igual a zero", calculator.CalculatorConfigFile)
+		return EC2Input{}, fmt.Errorf("analysisPeriodHours inválido em %s: deve ser maior ou igual a zero", calculator.CalculatorConfigFile)
 	}
 
-	return instanceType, config.AnalysisPeriodHours, nil
+	region := strings.TrimSpace(config.Region)
+	if region == "" {
+		region = "us-east-1"
+	}
+
+	return EC2Input{
+		InstanceType:            instanceType,
+		Hours:                   config.AnalysisPeriodHours,
+		Region:                  region,
+		CurrentResourceSettings: config.CurrentResourceSettings,
+	}, nil
 }
 
 func RegisterCommands(root *cobra.Command) {

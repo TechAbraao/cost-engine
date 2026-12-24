@@ -1,9 +1,11 @@
 {
     "service": "EC2",
     "description": "",
-    "analysisPeriodHours": 30,
+    "region": "us-east-1",
+    "analysisPeriodHours": 150,
     "resourceId": "",
     "currentResourceSettings": {
-        "instanceType": ""
+        "instanceType": "m5.large",
+        "operatingSystem": "Linux"
     }
 }

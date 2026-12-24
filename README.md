@@ -1,73 +1,42 @@
 # Cost Engine
 
-CLI em Go para consultar preços públicos da AWS e calcular uma estimativa de custo com base no tempo de utilização de recursos.
+CLI em Go para estimar custos de recursos AWS.
 
-Atualmente, o projeto disponibiliza o cálculo de instâncias EC2 sob demanda.
-
-| Tipo de Serviço | Disponível no CLI | Disponível no JSON Calculator |
+| Serviço | CLI | `CALCULATOR.json` |
 | --- | :---: | :---: |
 | EC2 | Sim | Sim |
 | S3 | Não | Não |
 | Lambda | Não | Não |
 | Glue | Não | Não |
 
-## Pré-requisitos
+## Requisitos
 
 - Go 1.27 ou superior
-- Credenciais AWS configuradas localmente
-- Permissão para usar a AWS Price List API
+- Credenciais AWS com acesso à AWS Price List API
 
-A AWS Pricing API utiliza a região `us-east-1` no cliente configurado pelo projeto.
+Configure as credenciais pelo AWS CLI (`aws configure`) ou pelas variáveis `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`. O cliente Pricing usa `us-east-1`.
 
-Configure suas credenciais por meio de variáveis de ambiente:
+## Uso
 
-```bash
-export AWS_ACCESS_KEY_ID="sua-access-key"
-export AWS_SECRET_ACCESS_KEY="sua-secret-key"
-export AWS_REGION="us-east-1"
-```
+Consulte a [documentação do projeto](docs/docs/intro.md). Para iniciar o site local, instale as dependências com `make docs-install` e execute `make docs`.
 
-Também é possível usar perfis configurados no AWS CLI:
-
-```bash
-aws configure
-```
-
-## Instalação
-
-Clone o projeto e baixe suas dependências:
-
-```bash
-git clone https://github.com/TechAbraao/cost-engine.git
-cd cost-engine
-go mod tidy
-```
-
-## Execução
-
-Execute o simulador sem criar um binário:
-
-```bash
-go run . ec2 <tipo-da-instancia> <horas>
-```
-
-Exemplo:
+Passe o tipo de instância e as horas:
 
 ```bash
 go run . ec2 m5.large 10
 ```
 
-Também é possível calcular a partir do [CALCULATOR.json](CALCULATOR.json):
+Ou configure [CALCULATOR.json](CALCULATOR.json) e execute sem argumentos:
 
 ```json
 {
-    "service": "EC2",
-    "description": "",
-    "analysisPeriodHours": 30,
-    "resourceId": "",
-    "currentResourceSettings": {
-        "instanceType": "m5.large"
-    }
+  "service": "EC2",
+  "region": "us-east-1",
+  "analysisPeriodHours": 10,
+  "currentResourceSettings": {
+    "instanceType": "m5.large",
+    "operatingSystem": "Linux"
+  }
 }
 ```
 
@@ -75,61 +44,14 @@ Também é possível calcular a partir do [CALCULATOR.json](CALCULATOR.json):
 go run . ec2
 ```
 
-Nesse modo, o CLI usa `analysisPeriodHours` como período de utilização e
-`currentResourceSettings.instanceType` como tipo da instância.
-
-Saída ilustrativa:
-
-```text
-*==================================*
-*         COST ENGINE               *
-*==================================*
-
-* Instância: m5.large
-* Tempo utilizado: 10.00 horas
-* Taxa: US$ 0.188000 por hora
-
---------------------------------
-
-* Custo estimado: US$ 1.880000
-```
-
-Para ver a ajuda:
-
-```bash
-go run . --help
-go run . ec2 --help
-```
-
-Para compilar o executável:
+O comando exibe as configurações, o preço por hora e a estimativa em USD e BRL. Para compilar:
 
 ```bash
 go build -o bin/cost-engine .
-./bin/cost-engine ec2 m5.large 10
 ```
 
-## Como funciona
+## Limitações
 
-1. O comando Cobra recebe o tipo da instância e a quantidade de horas.
-2. O cliente AWS consulta a Pricing API usando o código `AmazonEC2`.
-3. Os resultados JSON são convertidos pela estrutura definida em `internal/schemas`.
-4. O sistema obtém o preço por hora encontrado em `terms.OnDemand`.
-5. O custo estimado é calculado por:
-
-```text
-custo estimado = preço por hora × horas utilizadas
-```
-
-## Limitações atuais
-
-- A consulta EC2 usa como filtro apenas `instanceType`.
-- Não existem filtros ainda para região, sistema operacional, licença, tenancy ou software pré-instalada.
-- A consulta pode retornar diferentes combinações de preço.
-- Os valores são apresentados em dólares americanos sem considerar impostos, créditos ou descontos.
-
-Antes de usar em produção, filtre uma combinação específica e use um tipo decimal adequado para valores monetários.
-
-## Dependências principais
-
-- [AWS SDK for Go v2](https://pkg.go.dev/github.com/aws/aws-sdk-go-v2)
-- [Cobra](https://cobra.dev/)
+- A consulta de preço filtra apenas por `instanceType` e usa preços On-Demand; outras configurações são exibidas, mas ainda não filtram os resultados.
+- `region` no JSON é exibida, mas a consulta de preços continua usando `us-east-1`.
+- Valores não incluem impostos, créditos ou descontos. A conversão para BRL usa a cotação consultada em tempo de execução.

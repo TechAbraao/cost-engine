@@ -9,13 +9,12 @@ import (
 const CalculatorConfigFile = "CALCULATOR.json"
 
 type CalculatorConfig struct {
-	Service                 string  `json:"service"`
-	Description             string  `json:"description"`
-	AnalysisPeriodHours     float64 `json:"analysisPeriodHours"`
-	ResourceID              string  `json:"resourceId"`
-	CurrentResourceSettings struct {
-		InstanceType string `json:"instanceType"`
-	} `json:"currentResourceSettings"`
+	Service                 string          `json:"service"`
+	Description             string          `json:"description"`
+	Region                  string          `json:"region"`
+	AnalysisPeriodHours     float64         `json:"analysisPeriodHours"`
+	ResourceID              string          `json:"resourceId"`
+	CurrentResourceSettings json.RawMessage `json:"currentResourceSettings"`
 }
 
 func LoadCalculatorConfig(path string) (*CalculatorConfig, error) {

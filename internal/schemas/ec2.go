@@ -16,3 +16,8 @@ type EC2Terms struct {
 		} `json:"OnDemand"`
 	} `json:"terms"`
 }
+
+// type EC2CurrentResourceSettings struct {
+// 	InstanceType string `json:"instanceType"`
+// 	OperatingSystem string `json:"operatingSystem"`
+// }

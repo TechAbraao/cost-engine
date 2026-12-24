@@ -8,8 +8,10 @@ import (
 )
 
 var RootCmd = &cobra.Command{
-	Use:   "cost-engine",
-	Short: "Cost Engine",
+	Use:           "cost-engine",
+	Short:         "Cost Engine",
+	SilenceUsage:  true,
+	SilenceErrors: true,
 }
 
 func Execute() {

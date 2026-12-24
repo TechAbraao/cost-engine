@@ -1,12 +1,14 @@
 package tests
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/TechAbraao/cost-engine/cmd/commands"
 	"github.com/TechAbraao/cost-engine/internal/calculator"
+	"github.com/TechAbraao/cost-engine/internal/validators"
 )
 
 func TestLoadCalculatorConfig(t *testing.T) {
@@ -14,10 +16,12 @@ func TestLoadCalculatorConfig(t *testing.T) {
 	content := []byte(`{
 		"service": "EC2",
 		"description": "teste",
+		"region": "sa-east-1",
 		"analysisPeriodHours": 30,
 		"resourceId": "i-123",
 		"currentResourceSettings": {
-			"instanceType": "m5.large"
+			"instanceType": "m5.large",
+			"operatingSystem": "Linux"
 		}
 	}`)
 	if err := os.WriteFile(path, content, 0o600); err != nil {
@@ -35,8 +39,18 @@ func TestLoadCalculatorConfig(t *testing.T) {
 	if config.AnalysisPeriodHours != 30 {
 		t.Errorf("analysisPeriodHours = %.2f, esperado 30", config.AnalysisPeriodHours)
 	}
-	if config.CurrentResourceSettings.InstanceType != "m5.large" {
-		t.Errorf("instanceType = %q, esperado m5.large", config.CurrentResourceSettings.InstanceType)
+	var settings map[string]string
+	if err := json.Unmarshal(config.CurrentResourceSettings, &settings); err != nil {
+		t.Fatalf("interpretar currentResourceSettings: %v", err)
+	}
+	if settings["instanceType"] != "m5.large" {
+		t.Errorf("instanceType = %q, esperado m5.large", settings["instanceType"])
+	}
+	if settings["operatingSystem"] != "Linux" {
+		t.Errorf("operatingSystem = %q, esperado Linux", settings["operatingSystem"])
+	}
+	if config.Region != "sa-east-1" {
+		t.Errorf("region = %q, esperado sa-east-1", config.Region)
 	}
 }
 
@@ -72,20 +86,90 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 
 	content := []byte(`{
 		"service": "EC2",
+		"region": "sa-east-1",
 		"analysisPeriodHours": 30,
 		"currentResourceSettings": {
-			"instanceType": "t3.micro"
+			"instanceType": "t3.micro",
+			"operatingSystem": "Linux"
 		}
 	}`)
 	if err := os.WriteFile("CALCULATOR.json", content, 0o600); err != nil {
 		t.Fatalf("criar configuração: %v", err)
 	}
 
-	instanceType, hours, err := commands.ResolveEC2Input(nil)
+	input, err := commands.ResolveEC2Configuration(nil)
 	if err != nil {
 		t.Fatalf("resolver configuração: %v", err)
 	}
-	if instanceType != "t3.micro" || hours != 30 {
-		t.Fatalf("resultado = (%q, %.2f), esperado (t3.micro, 30.00)", instanceType, hours)
+	if input.InstanceType != "t3.micro" || input.Hours != 30 || input.Region != "sa-east-1" {
+		t.Fatalf("resultado = (%q, %.2f, %q), esperado (t3.micro, 30.00, sa-east-1)", input.InstanceType, input.Hours, input.Region)
+	}
+	var settings map[string]string
+	if err := json.Unmarshal(input.CurrentResourceSettings, &settings); err != nil {
+		t.Fatalf("interpretar currentResourceSettings resolvido: %v", err)
+	}
+	if settings["operatingSystem"] != "Linux" {
+		t.Errorf("operatingSystem = %q, esperado Linux", settings["operatingSystem"])
+	}
+}
+
+func TestValidateCurrentResourceSettings(t *testing.T) {
+	tests := []struct {
+		name      string
+		settings  string
+		wantValid bool
+	}{
+		{
+			name:      "todos os campos obrigatórios presentes",
+			settings:  `{"instanceType":"m5.large","operatingSystem":"Linux"}`,
+			wantValid: true,
+		},
+		{
+			name:      "instanceType ausente",
+			settings:  `{"operatingSystem":"Linux"}`,
+			wantValid: false,
+		},
+		{
+			name:      "operatingSystem ausente",
+			settings:  `{"instanceType":"m5.large"}`,
+			wantValid: false,
+		},
+		{
+			name:      "campo obrigatório null",
+			settings:  `{"instanceType":"m5.large","operatingSystem":null}`,
+			wantValid: false,
+		},
+		{
+			name:      "tipo de campo inválido",
+			settings:  `{"instanceType":123,"operatingSystem":"Linux"}`,
+			wantValid: false,
+		},
+		{
+			name:      "json inválido",
+			settings:  `{"instanceType":`,
+			wantValid: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			status, err := validators.ValidateCurrentResourceSettings([]byte(tt.settings))
+			if tt.wantValid {
+				if err != nil {
+					t.Fatalf("validação retornou erro inesperado: %v", err)
+				}
+				if status != 1 {
+					t.Errorf("status = %d, esperado 1 para configurações válidas", status)
+				}
+				return
+			}
+
+			if err == nil {
+				t.Fatal("esperado erro para configurações inválidas")
+			}
+			if status != 0 {
+				t.Errorf("status = %d, esperado 0 para configurações inválidas", status)
+			}
+		})
 	}
 }
