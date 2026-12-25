@@ -28,8 +28,7 @@ func NewEC2Command() *cobra.Command {
 				return fmt.Errorf("formatar configurações do recurso: %w", err)
 			}
 
-			_, err = validators.ValidateCurrentResourceSettings(settingsJSON)
-			if err != nil {
+			if err := validators.ValidateCurrentResourceSettings("EC2", settingsJSON); err != nil {
 				return err
 			}
 

@@ -119,70 +119,90 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 
 func TestValidateCurrentResourceSettings(t *testing.T) {
 	tests := []struct {
-		name      string
-		settings  string
-		wantValid bool
+		name             string
+		service          string
+		settings         string
+		wantError        bool
+		wantErrorMessage string
 	}{
 		{
-			name:      "todos os campos obrigatórios presentes",
+			name:      "EC2 com todos os campos obrigatórios",
+			service:   "EC2",
 			settings:  `{"region":"us-east-1","instanceType":"m5.large","operatingSystem":"Linux"}`,
-			wantValid: true,
+			wantError: false,
+		},
+		{
+			name:      "normaliza espaços e maiúsculas/minúsculas",
+			service:   " ec2 ",
+			settings:  `{"region":"us-east-1","instanceType":"m5.large","operatingSystem":"Linux"}`,
+			wantError: false,
 		},
 		{
 			name:      "region ausente",
+			service:   "EC2",
 			settings:  `{"instanceType":"m5.large","operatingSystem":"Linux"}`,
-			wantValid: false,
+			wantError: true,
 		},
 		{
 			name:      "region inválida",
+			service:   "EC2",
 			settings:  `{"region":"sa-east-1","instanceType":"m5.large","operatingSystem":"Linux"}`,
-			wantValid: false,
+			wantError: true,
 		},
 		{
 			name:      "instanceType ausente",
-			settings:  `{"operatingSystem":"Linux"}`,
-			wantValid: false,
+			service:   "EC2",
+			settings:  `{"region":"us-east-1","operatingSystem":"Linux"}`,
+			wantError: true,
 		},
 		{
 			name:      "operatingSystem ausente",
-			settings:  `{"instanceType":"m5.large"}`,
-			wantValid: false,
+			service:   "EC2",
+			settings:  `{"region":"us-east-1","instanceType":"m5.large"}`,
+			wantError: true,
 		},
 		{
 			name:      "campo obrigatório null",
-			settings:  `{"instanceType":"m5.large","operatingSystem":null}`,
-			wantValid: false,
+			service:   "EC2",
+			settings:  `{"region":"us-east-1","instanceType":"m5.large","operatingSystem":null}`,
+			wantError: true,
 		},
 		{
 			name:      "tipo de campo inválido",
-			settings:  `{"instanceType":123,"operatingSystem":"Linux"}`,
-			wantValid: false,
+			service:   "EC2",
+			settings:  `{"region":"us-east-1","instanceType":123,"operatingSystem":"Linux"}`,
+			wantError: true,
 		},
 		{
 			name:      "json inválido",
+			service:   "EC2",
 			settings:  `{"instanceType":`,
-			wantValid: false,
+			wantError: true,
+		},
+		{
+			name:             "validação S3 ainda não implementada",
+			service:          "S3",
+			settings:         `{}`,
+			wantError:        true,
+			wantErrorMessage: "validação de currentResourceSettings do S3 ainda não está implementada",
+		},
+		{
+			name:             "serviço não suportado",
+			service:          "Lambda",
+			settings:         `{}`,
+			wantError:        true,
+			wantErrorMessage: `serviço não suportado: "Lambda"`,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			status, err := validators.ValidateCurrentResourceSettings([]byte(tt.settings))
-			if tt.wantValid {
-				if err != nil {
-					t.Fatalf("validação retornou erro inesperado: %v", err)
-				}
-				if status != 1 {
-					t.Errorf("status = %d, esperado 1 para configurações válidas", status)
-				}
-				return
+			err := validators.ValidateCurrentResourceSettings(tt.service, []byte(tt.settings))
+			if (err != nil) != tt.wantError {
+				t.Fatalf("erro = %v, wantError = %t", err, tt.wantError)
 			}
-
-			if err == nil {
-				t.Fatal("esperado erro para configurações inválidas")
-			}
-			if status != 0 {
-				t.Errorf("status = %d, esperado 0 para configurações inválidas", status)
+			if tt.wantErrorMessage != "" && err.Error() != tt.wantErrorMessage {
+				t.Errorf("mensagem do erro = %q, esperado %q", err, tt.wantErrorMessage)
 			}
 		})
 	}
