@@ -19,9 +19,9 @@ Configure o arquivo na raiz do repositório:
 ```json
 {
   "service": "EC2",
-  "region": "us-east-1",
   "analysisPeriodHours": 10,
   "currentResourceSettings": {
+    "region": "us-east-1",
     "instanceType": "m5.large",
     "operatingSystem": "Linux"
   }
@@ -34,7 +34,7 @@ Execute o comando sem argumentos:
 go run . ec2
 ```
 
-O CLI lê `analysisPeriodHours` e `currentResourceSettings.instanceType`. Os campos de `currentResourceSettings` são validados e mostrados no relatório.
+O CLI lê `analysisPeriodHours`, `currentResourceSettings.region` e `currentResourceSettings.instanceType`. A região deve ser `us-east-1`; os campos de `currentResourceSettings` são validados e mostrados no relatório.
 
 ## Resultado
 

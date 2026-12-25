@@ -1,8 +1,8 @@
 package commands
 
 import (
-	"fmt"
 	"encoding/json"
+	"fmt"
 	"github.com/TechAbraao/cost-engine/internal/calculator"
 	"github.com/TechAbraao/cost-engine/internal/provider"
 	"github.com/TechAbraao/cost-engine/internal/services"
@@ -30,7 +30,7 @@ func NewEC2Command() *cobra.Command {
 
 			_, err = validators.ValidateCurrentResourceSettings(settingsJSON)
 			if err != nil {
-				return nil
+				return err
 			}
 
 			hourlyRate, sku, err := services.GetAWSEC2HourlyRate(
@@ -93,9 +93,13 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 		}
 
 		settings, err := json.Marshal(struct {
+			Region          string `json:"region"`
 			InstanceType    string `json:"instanceType"`
 			OperatingSystem string `json:"operatingSystem"`
-		}{InstanceType: instanceType})
+		}{
+			Region:       validators.DEFAULT_REGION,
+			InstanceType: instanceType,
+		})
 		if err != nil {
 			return EC2Input{}, fmt.Errorf("serializar configurações da instância: %w", err)
 		}
@@ -103,7 +107,7 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 		return EC2Input{
 			InstanceType:            instanceType,
 			Hours:                   hours,
-			Region:                  "us-east-1",
+			Region:                  validators.DEFAULT_REGION,
 			CurrentResourceSettings: settings,
 		}, nil
 	}
@@ -126,6 +130,7 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 	}
 
 	var resourceSettings struct {
+		Region       string `json:"region"`
 		InstanceType string `json:"instanceType"`
 	}
 	if err := json.Unmarshal(config.CurrentResourceSettings, &resourceSettings); err != nil {
@@ -141,19 +146,10 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 		return EC2Input{}, fmt.Errorf("analysisPeriodHours inválido em %s: deve ser maior ou igual a zero", calculator.CalculatorConfigFile)
 	}
 
-	region := strings.TrimSpace(config.Region)
-	if region == "" {
-		region = "us-east-1"
-	}
-
 	return EC2Input{
 		InstanceType:            instanceType,
 		Hours:                   config.AnalysisPeriodHours,
-		Region:                  region,
+		Region:                  strings.TrimSpace(resourceSettings.Region),
 		CurrentResourceSettings: config.CurrentResourceSettings,
 	}, nil
-}
-
-func RegisterCommands(root *cobra.Command) {
-	root.AddCommand(NewEC2Command())
 }

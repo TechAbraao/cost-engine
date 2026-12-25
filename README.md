@@ -18,7 +18,16 @@ Configure as credenciais pelo AWS CLI (`aws configure`) ou pelas variáveis `AWS
 
 ## Uso
 
-Consulte a [documentação do projeto](docs/docs/intro.md). Para iniciar o site local, instale as dependências com `make docs-install` e execute `make docs`.
+Consulte a [documentação do projeto](docs/docs/intro.md). Para executá-la como site local, instale Node.js 18+ e npm e use os comandos Make:
+
+```bash
+make          # Lista os comandos disponíveis
+make help     # Mostra a ajuda
+make docs-install
+make docs     # Inicia o site local
+```
+
+Após iniciar o servidor, acesse http://localhost:3000. Para gerar o site de documentação para produção, execute `make docs-build`.
 
 Passe o tipo de instância e as horas:
 
@@ -31,9 +40,9 @@ Ou configure [CALCULATOR.json](CALCULATOR.json) e execute sem argumentos:
 ```json
 {
   "service": "EC2",
-  "region": "us-east-1",
   "analysisPeriodHours": 10,
   "currentResourceSettings": {
+    "region": "us-east-1",
     "instanceType": "m5.large",
     "operatingSystem": "Linux"
   }
@@ -49,9 +58,3 @@ O comando exibe as configurações, o preço por hora e a estimativa em USD e BR
 ```bash
 go build -o bin/cost-engine .
 ```
-
-## Limitações
-
-- A consulta de preço filtra apenas por `instanceType` e usa preços On-Demand; outras configurações são exibidas, mas ainda não filtram os resultados.
-- `region` no JSON é exibida, mas a consulta de preços continua usando `us-east-1`.
-- Valores não incluem impostos, créditos ou descontos. A conversão para BRL usa a cotação consultada em tempo de execução.

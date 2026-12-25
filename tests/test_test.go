@@ -89,6 +89,7 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 		"region": "sa-east-1",
 		"analysisPeriodHours": 30,
 		"currentResourceSettings": {
+			"region": "us-east-1",
 			"instanceType": "t3.micro",
 			"operatingSystem": "Linux"
 		}
@@ -101,8 +102,8 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolver configuração: %v", err)
 	}
-	if input.InstanceType != "t3.micro" || input.Hours != 30 || input.Region != "sa-east-1" {
-		t.Fatalf("resultado = (%q, %.2f, %q), esperado (t3.micro, 30.00, sa-east-1)", input.InstanceType, input.Hours, input.Region)
+	if input.InstanceType != "t3.micro" || input.Hours != 30 || input.Region != "us-east-1" {
+		t.Fatalf("resultado = (%q, %.2f, %q), esperado (t3.micro, 30.00, us-east-1)", input.InstanceType, input.Hours, input.Region)
 	}
 	var settings map[string]string
 	if err := json.Unmarshal(input.CurrentResourceSettings, &settings); err != nil {
@@ -110,6 +111,9 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	}
 	if settings["operatingSystem"] != "Linux" {
 		t.Errorf("operatingSystem = %q, esperado Linux", settings["operatingSystem"])
+	}
+	if settings["region"] != "us-east-1" {
+		t.Errorf("region = %q, esperado us-east-1", settings["region"])
 	}
 }
 
@@ -121,8 +125,18 @@ func TestValidateCurrentResourceSettings(t *testing.T) {
 	}{
 		{
 			name:      "todos os campos obrigatórios presentes",
-			settings:  `{"instanceType":"m5.large","operatingSystem":"Linux"}`,
+			settings:  `{"region":"us-east-1","instanceType":"m5.large","operatingSystem":"Linux"}`,
 			wantValid: true,
+		},
+		{
+			name:      "region ausente",
+			settings:  `{"instanceType":"m5.large","operatingSystem":"Linux"}`,
+			wantValid: false,
+		},
+		{
+			name:      "region inválida",
+			settings:  `{"region":"sa-east-1","instanceType":"m5.large","operatingSystem":"Linux"}`,
+			wantValid: false,
 		},
 		{
 			name:      "instanceType ausente",
@@ -171,5 +185,27 @@ func TestValidateCurrentResourceSettings(t *testing.T) {
 				t.Errorf("status = %d, esperado 0 para configurações inválidas", status)
 			}
 		})
+	}
+}
+
+func TestEC2CommandReturnsCurrentResourceSettingsValidationError(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	content := []byte(`{
+		"service": "EC2",
+		"region": "us-east-1",
+		"analysisPeriodHours": 10,
+		"currentResourceSettings": {
+			"instanceType": "m5.large",
+			"operatingSystem": "Linux"
+		}
+	}`)
+	if err := os.WriteFile(calculator.CalculatorConfigFile, content, 0o600); err != nil {
+		t.Fatalf("criar configuração: %v", err)
+	}
+
+	err := commands.NewEC2Command().RunE(nil, nil)
+	if err == nil {
+		t.Fatal("esperado erro para region ausente em currentResourceSettings")
 	}
 }

@@ -1,0 +1,12 @@
+{
+    "service": "S3",
+    "description": "Estimatica de custo de armazenamento no S3.",
+    "analysisPeriodHours": 30,
+    "resourceId": "",
+    "currentResourceSettings": {
+        "region": "us-east-1",
+        "storageClass": "",
+        "putRequests": "",
+        "getRequests": ""
+    }
+}

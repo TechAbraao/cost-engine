@@ -1,10 +1,10 @@
 {
     "service": "EC2",
-    "description": "",
-    "region": "us-east-1",
+    "description": "Estimativa de custo de Instâncias EC2.",
     "analysisPeriodHours": 30,
     "resourceId": "",
     "currentResourceSettings": {
+        "region": "us-east-1",
         "instanceType": "",
         "operatingSystem": ""
     }
