@@ -1,6 +1,6 @@
 {
     "service": "S3",
-    "description": "Estimatica de custo de armazenamento no S3.",
+    "description": "Estimativa de custo de armazenamento no S3.",
     "analysisPeriodHours": 30,
     "resourceId": "",
     "currentResourceSettings": {
