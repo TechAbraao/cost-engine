@@ -1,23 +1,19 @@
 package services
 
 import (
+	"github.com/TechAbraao/cost-engine/internal/validators"
+
 	//"encoding/json"
 	"fmt"
 )
 
 func ResolveS3Configuration(args []string) (string, error) {
-	var argsLength int = len(args)
+	// var argsLength int = len(args)
 
-	switch (argsLength) {
-		case 1:
-			fmt.Print("1 argumento")
-		case 2:
-			fmt.Print("2 argumento")
-		case 3:
-			fmt.Print("3 argumento")
-		default:
-			fmt.Print("nenhum argumento")
+	fmt.Println("Resolvendo os argumentos")
+	if err := validators.ValidateS3Args(args); err != nil {
+		return "", err
 	}
 
-	return "ok", nil	
+	return "ok", nil
 }

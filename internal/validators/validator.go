@@ -12,9 +12,9 @@ func ValidateCurrentResourceSettings(service string, settings []byte) error {
 	
 	switch strings.ToUpper(strings.TrimSpace(service)) {
 	case "EC2":
-		return ValidateEC2Settings(settings)
+		return ValidateEC2CurrentResourceSettings(settings)
 	case "S3":
-		return ValidateS3Settings(settings)
+		return ValidateS3CurrentResourceSettings(settings)
 	default:
 		return fmt.Errorf("serviço não suportado: %q", service)
 	}

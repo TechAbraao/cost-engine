@@ -14,9 +14,9 @@ func NewS3Command() *cobra.Command {
 		Args:  cobra.RangeArgs(0, 3), // Aqui define a quantidade de argumentos 
 		RunE: func(cmd *cobra.Command, args []string) error {
 			
-			_, error := services.ResolveS3Configuration(args)
-			if error != nil {
-				return fmt.Errorf("Erro genérico nao definido") 
+			_, err := services.ResolveS3Configuration(args)
+			if err != nil {
+				return fmt.Errorf("%w", err)
 			}
 
 			return nil

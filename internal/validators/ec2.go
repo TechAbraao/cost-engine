@@ -8,7 +8,7 @@ import (
 // Regisão DEFAULT por enquanto. Logo mais terá outras regiões da AWS.
 const DEFAULT_REGION string = "us-east-1"
 
-func ValidateEC2Settings(settingsBytes []byte) error {
+func ValidateEC2CurrentResourceSettings(settingsBytes []byte) error {
 	// Valida a estrutura do currentResourceSettings
 	var settings struct {
 		Region          *string `json:"region"`
