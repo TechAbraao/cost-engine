@@ -18,11 +18,18 @@ Os exemplos de entrada e as explicações por serviço ficam em [`assets/example
 - Go 1.27.4 ou superior
 - Credenciais AWS com permissão para consultar a AWS Price List API
 
-Configure as credenciais usando a cadeia padrão do AWS SDK, por exemplo por meio do AWS CLI ou das variáveis de ambiente da AWS. O cliente Pricing usa `us-east-1`.
+Configure as credenciais usando a cadeia padrão do AWS SDK, por exemplo por meio do AWS CLI ou das variáveis de ambiente da AWS. O endpoint do cliente Pricing usa `us-east-1`; a região do recurso pode ser informada nos comandos ou na configuração e, se omitida, também usa `us-east-1`.
 
 ## Configuração e uso
 
-Os comandos EC2 e S3 podem receber parâmetros diretamente ou carregar configurações de `events/CALCULATOR.json`. Consulte a [documentação da CLI](docs/docs/usage.md) e os [exemplos por serviço](assets/examples/) para os formatos de entrada e detalhes dos cálculos.
+Os comandos EC2 e S3 podem receber parâmetros diretamente ou carregar configurações de `events/CALCULATOR.json`. Ambos aceitam a região do recurso e usam `us-east-1` como padrão. Consulte a [documentação da CLI](docs/docs/usage.md) e os [exemplos por serviço](assets/examples/) para os formatos de entrada e detalhes dos cálculos.
+
+### Comandos
+
+```text
+cost-engine ec2 <instance-type> <hours> [region]
+cost-engine s3 <storage-class> <put-requests> <get-requests> [region]
+```
 
 Para consultar a documentação como site local, instale Node.js e npm e use:
 

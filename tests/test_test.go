@@ -19,7 +19,8 @@ import (
 )
 
 type fakeS3PricingClient struct {
-	requestedGroups []string
+	requestedGroups  []string
+	requestedRegions []string
 }
 
 func (client *fakeS3PricingClient) GetProducts(_ context.Context, input *pricing.GetProductsInput, _ ...func(*pricing.Options)) (*pricing.GetProductsOutput, error) {
@@ -31,12 +32,13 @@ func (client *fakeS3PricingClient) GetProducts(_ context.Context, input *pricing
 	for _, filter := range input.Filters {
 		filters[aws.ToString(filter.Field)] = aws.ToString(filter.Value)
 	}
-	if filters["location"] != "US East (N. Virginia)" {
-		return nil, fmt.Errorf("filtro de localização inesperado: %v", filters)
+	if filters["regionCode"] == "" {
+		return nil, fmt.Errorf("filtro regionCode ausente: %v", filters)
 	}
 
 	group := filters["group"]
 	client.requestedGroups = append(client.requestedGroups, group)
+	client.requestedRegions = append(client.requestedRegions, filters["regionCode"])
 	rate := map[string]string{
 		"S3-API-Tier1": "0.000005",
 		"S3-API-Tier2": "0.0000004",
@@ -51,10 +53,24 @@ func (client *fakeS3PricingClient) GetProducts(_ context.Context, input *pricing
 	return &pricing.GetProductsOutput{PriceList: []string{annotation, price}}, nil
 }
 
+type fakeEC2PricingClient struct {
+	filters map[string]string
+}
+
+func (client *fakeEC2PricingClient) GetProducts(_ context.Context, input *pricing.GetProductsInput, _ ...func(*pricing.Options)) (*pricing.GetProductsOutput, error) {
+	client.filters = make(map[string]string, len(input.Filters))
+	for _, filter := range input.Filters {
+		client.filters[aws.ToString(filter.Field)] = aws.ToString(filter.Value)
+	}
+	return &pricing.GetProductsOutput{PriceList: []string{
+		`{"product":{"sku":"sku-123"},"terms":{"OnDemand":{"term":{"priceDimensions":{"rate":{"unit":"Hrs","pricePerUnit":{"USD":"0.25"}}}}}}}`,
+	}}, nil
+}
+
 func TestGetAWSS3RequestEstimate(t *testing.T) {
 	client := &fakeS3PricingClient{}
 	estimate, err := services.GetAWSS3RequestEstimate(context.Background(), client, schemas.S3Input{
-		Region:       "us-east-1",
+		Region:       "eu-west-1",
 		StorageClass: "STANDARD",
 		PutRequests:  1000,
 		GetRequests:  2500,
@@ -68,6 +84,23 @@ func TestGetAWSS3RequestEstimate(t *testing.T) {
 	}
 	if len(client.requestedGroups) != 2 || client.requestedGroups[0] != "S3-API-Tier1" || client.requestedGroups[1] != "S3-API-Tier2" {
 		t.Fatalf("grupos consultados = %v, esperado [S3-API-Tier1 S3-API-Tier2]", client.requestedGroups)
+	}
+	if len(client.requestedRegions) != 2 || client.requestedRegions[0] != "eu-west-1" || client.requestedRegions[1] != "eu-west-1" {
+		t.Fatalf("regiões consultadas = %v, esperado [eu-west-1 eu-west-1]", client.requestedRegions)
+	}
+}
+
+func TestGetAWSEC2HourlyRateFiltersByRegionAndOperatingSystem(t *testing.T) {
+	client := &fakeEC2PricingClient{}
+	price, sku, err := services.GetAWSEC2HourlyRate(client, "m5.large", "eu-west-1", "Windows")
+	if err != nil {
+		t.Fatalf("consultar preço EC2: %v", err)
+	}
+	if price != 0.25 || sku != "sku-123" {
+		t.Fatalf("resultado = (%v, %q), esperado (0.25, sku-123)", price, sku)
+	}
+	if client.filters["regionCode"] != "eu-west-1" || client.filters["operatingSystem"] != "Windows" {
+		t.Fatalf("filtros = %v, esperado regionCode=eu-west-1 e operatingSystem=Windows", client.filters)
 	}
 }
 
@@ -95,6 +128,16 @@ func TestResolveS3ConfigurationFromCalculatorConfig(t *testing.T) {
 	}
 	if input.Region != validators.DEFAULT_REGION || input.StorageClass != "STANDARD" || input.PutRequests != 1000 || input.GetRequests != 2500 {
 		t.Fatalf("configuração = %+v, valores não correspondem ao arquivo", input)
+	}
+}
+
+func TestResolveS3ConfigurationRegionArgument(t *testing.T) {
+	input, err := services.ResolveS3Configuration([]string{"STANDARD", "100", "200", "eu-west-1"})
+	if err != nil {
+		t.Fatalf("resolver argumentos S3: %v", err)
+	}
+	if input.Region != "eu-west-1" {
+		t.Fatalf("região = %q, esperada eu-west-1", input.Region)
 	}
 }
 
@@ -162,6 +205,32 @@ func TestResolveEC2InputFromArguments(t *testing.T) {
 	}
 }
 
+func TestResolveEC2ConfigurationRegionArgumentAndDefault(t *testing.T) {
+	tests := []struct {
+		name       string
+		args       []string
+		wantRegion string
+	}{
+		{name: "região padrão", args: []string{"m5.large", "10"}, wantRegion: validators.DEFAULT_REGION},
+		{name: "região informada", args: []string{"m5.large", "10", "eu-west-1"}, wantRegion: "eu-west-1"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			input, err := commands.ResolveEC2Configuration(tt.args)
+			if err != nil {
+				t.Fatalf("resolver configuração EC2: %v", err)
+			}
+			if input.Region != tt.wantRegion {
+				t.Fatalf("região = %q, esperada %q", input.Region, tt.wantRegion)
+			}
+			if input.OperatingSystem != "Linux" {
+				t.Fatalf("sistema operacional = %q, esperado Linux", input.OperatingSystem)
+			}
+		})
+	}
+}
+
 func TestResolveEC2InputRejectsSingleArgument(t *testing.T) {
 	if _, _, err := commands.ResolveEC2Input([]string{"m5.large"}); err == nil {
 		t.Fatal("esperado erro para um único argumento")
@@ -194,26 +263,26 @@ func TestValidateS3ArgsStorageClassMustBeText(t *testing.T) {
 
 func TestValidateS3ArgsRequestCountsMustBeNonNegativeIntegers(t *testing.T) {
 	tests := []struct {
-		name string
-		args []string
+		name      string
+		args      []string
+		wantError bool
 	}{
-		{name: "ambas as contagens válidas", args: []string{"STANDARD", "0", "25"}},
-		{name: "putRequests textual", args: []string{"STANDARD", "abc", "1"}},
-		{name: "putRequests decimal", args: []string{"STANDARD", "1.5", "1"}},
-		{name: "putRequests negativo", args: []string{"STANDARD", "-1", "1"}},
-		{name: "getRequests textual", args: []string{"STANDARD", "1", "abc"}},
-		{name: "getRequests decimal", args: []string{"STANDARD", "1", "1.5"}},
-		{name: "getRequests negativo", args: []string{"STANDARD", "1", "-1"}},
+		{name: "contagens válidas", args: []string{"STANDARD", "0", "25"}},
+		{name: "região opcional válida", args: []string{"STANDARD", "0", "25", "eu-west-1"}},
+		{name: "putRequests textual", args: []string{"STANDARD", "abc", "1"}, wantError: true},
+		{name: "putRequests decimal", args: []string{"STANDARD", "1.5", "1"}, wantError: true},
+		{name: "putRequests negativo", args: []string{"STANDARD", "-1", "1"}, wantError: true},
+		{name: "getRequests textual", args: []string{"STANDARD", "1", "abc"}, wantError: true},
+		{name: "getRequests decimal", args: []string{"STANDARD", "1", "1.5"}, wantError: true},
+		{name: "getRequests negativo", args: []string{"STANDARD", "1", "-1"}, wantError: true},
+		{name: "região vazia", args: []string{"STANDARD", "1", "1", " "}, wantError: true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := validators.ValidateS3Args(tt.args)
-			if tt.name == "ambas as contagens válidas" && err != nil {
-				t.Fatalf("argumentos válidos retornaram erro: %v", err)
-			}
-			if tt.name != "ambas as contagens válidas" && err == nil {
-				t.Fatal("esperado erro para contagem inválida")
+			if (err != nil) != tt.wantError {
+				t.Fatalf("erro = %v, wantError = %t", err, tt.wantError)
 			}
 		})
 	}
@@ -230,7 +299,7 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 		"region": "sa-east-1",
 		"analysisPeriodHours": 30,
 		"currentResourceSettings": {
-			"region": "us-east-1",
+			"region": "eu-west-1",
 			"instanceType": "t3.micro",
 			"operatingSystem": "Linux"
 		}
@@ -243,8 +312,8 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolver configuração: %v", err)
 	}
-	if input.InstanceType != "t3.micro" || input.Hours != 30 || input.Region != "us-east-1" {
-		t.Fatalf("resultado = (%q, %.2f, %q), esperado (t3.micro, 30.00, us-east-1)", input.InstanceType, input.Hours, input.Region)
+	if input.InstanceType != "t3.micro" || input.Hours != 30 || input.Region != "eu-west-1" {
+		t.Fatalf("resultado = (%q, %.2f, %q), esperado (t3.micro, 30.00, eu-west-1)", input.InstanceType, input.Hours, input.Region)
 	}
 	var settings map[string]string
 	if err := json.Unmarshal(input.CurrentResourceSettings, &settings); err != nil {
@@ -253,8 +322,8 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	if settings["operatingSystem"] != "Linux" {
 		t.Errorf("operatingSystem = %q, esperado Linux", settings["operatingSystem"])
 	}
-	if settings["region"] != "us-east-1" {
-		t.Errorf("region = %q, esperado us-east-1", settings["region"])
+	if settings["region"] != "eu-west-1" {
+		t.Errorf("region = %q, esperado eu-west-1", settings["region"])
 	}
 }
 
@@ -279,16 +348,16 @@ func TestValidateCurrentResourceSettings(t *testing.T) {
 			wantError: false,
 		},
 		{
-			name:      "region ausente",
+			name:      "região ausente usa default",
 			service:   "EC2",
 			settings:  `{"instanceType":"m5.large","operatingSystem":"Linux"}`,
-			wantError: true,
+			wantError: false,
 		},
 		{
-			name:      "region inválida",
+			name:      "região personalizada válida",
 			service:   "EC2",
 			settings:  `{"region":"sa-east-1","instanceType":"m5.large","operatingSystem":"Linux"}`,
-			wantError: true,
+			wantError: false,
 		},
 		{
 			name:      "instanceType ausente",
@@ -360,8 +429,7 @@ func TestEC2CommandReturnsCurrentResourceSettingsValidationError(t *testing.T) {
 		"region": "us-east-1",
 		"analysisPeriodHours": 10,
 		"currentResourceSettings": {
-			"instanceType": "m5.large",
-			"operatingSystem": "Linux"
+			"instanceType": "m5.large"
 		}
 	}`)
 	if err := os.WriteFile(calculator.CalculatorConfigFile, content, 0o600); err != nil {
@@ -370,6 +438,6 @@ func TestEC2CommandReturnsCurrentResourceSettingsValidationError(t *testing.T) {
 
 	err := commands.NewEC2Command().RunE(nil, nil)
 	if err == nil {
-		t.Fatal("esperado erro para region ausente em currentResourceSettings")
+		t.Fatal("esperado erro para operatingSystem ausente em currentResourceSettings")
 	}
 }

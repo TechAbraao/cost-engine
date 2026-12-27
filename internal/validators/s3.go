@@ -27,20 +27,20 @@ func ValidateS3CurrentResourceSettings(settingsBytes []byte) error {
 	if settings.GetRequests == nil {
 		return fmt.Errorf("campo obrigatório %q ausente ou null", "getRequests")
 	}
-	if settings.Region != nil && strings.TrimSpace(*settings.Region) != DEFAULT_REGION {
-		return fmt.Errorf("região S3 inválida: deve ser %q", DEFAULT_REGION)
-	}
-
-	return ValidateS3Args([]string{
+	args := []string{
 		*settings.StorageClass,
 		strconv.Itoa(*settings.PutRequests),
 		strconv.Itoa(*settings.GetRequests),
-	})
+	}
+	if settings.Region != nil && strings.TrimSpace(*settings.Region) != "" {
+		args = append(args, strings.TrimSpace(*settings.Region))
+	}
+	return ValidateS3Args(args)
 }
 
 func ValidateS3Args(args []string) error {
-	if len(args) != 3 {
-		return fmt.Errorf("informe storageClass, putRequests e getRequests")
+	if len(args) != 3 && len(args) != 4 {
+		return fmt.Errorf("informe storageClass, putRequests, getRequests e, opcionalmente, region")
 	}
 	// storageClass: nome textual da classe de armazenamento do S3.
 	storageClass := strings.TrimSpace(args[0])
@@ -65,6 +65,9 @@ func ValidateS3Args(args []string) error {
 	getCount, err := strconv.Atoi(getRequests)
 	if err != nil || getCount < 0 {
 		return fmt.Errorf("o argumento 'getRequests' deve ser um inteiro não negativo: %q", getRequests)
+	}
+	if len(args) == 4 && strings.TrimSpace(args[3]) == "" {
+		return fmt.Errorf("o argumento 'region' não pode estar vazio")
 	}
 
 	return nil

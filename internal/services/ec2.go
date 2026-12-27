@@ -5,21 +5,24 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+
 	"github.com/TechAbraao/cost-engine/internal/schemas"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/pricing"
 	"github.com/aws/aws-sdk-go-v2/service/pricing/types"
 )
 
-func GetAWSEC2HourlyRate(client *pricing.Client, instanceType string) (float64, string, error) {
+type ec2PricingClient interface {
+	GetProducts(context.Context, *pricing.GetProductsInput, ...func(*pricing.Options)) (*pricing.GetProductsOutput, error)
+}
+
+func GetAWSEC2HourlyRate(client ec2PricingClient, instanceType, region, operatingSystem string) (float64, string, error) {
 	output, err := client.GetProducts(context.Background(), &pricing.GetProductsInput{
 		ServiceCode: aws.String("AmazonEC2"),
 		Filters: []types.Filter{
-			{
-				Type:  types.FilterTypeTermMatch,
-				Field: aws.String("instanceType"),
-				Value: aws.String(instanceType),
-			},
+			{Type: types.FilterTypeTermMatch, Field: aws.String("instanceType"), Value: aws.String(instanceType)},
+			{Type: types.FilterTypeTermMatch, Field: aws.String("regionCode"), Value: aws.String(region)},
+			{Type: types.FilterTypeTermMatch, Field: aws.String("operatingSystem"), Value: aws.String(operatingSystem)},
 		},
 		MaxResults: aws.Int32(10),
 	})

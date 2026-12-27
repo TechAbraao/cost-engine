@@ -6,7 +6,7 @@ title: Uso da CLI
 
 ## EC2 com argumentos
 
-Informe o tipo de instância e as horas de uso:
+Informe o tipo de instância e as horas de uso. A região é um terceiro argumento opcional; quando omitida, usa `us-east-1`:
 
 ```bash
 go run . ec2 m5.large 10
@@ -34,17 +34,17 @@ Execute o comando sem argumentos:
 go run . ec2
 ```
 
-O CLI lê `analysisPeriodHours`, `currentResourceSettings.region` e `currentResourceSettings.instanceType`. A região deve ser `us-east-1`; os campos de `currentResourceSettings` são validados e mostrados no relatório.
+O CLI lê `analysisPeriodHours`, `currentResourceSettings.instanceType`, `currentResourceSettings.operatingSystem` e, opcionalmente, `currentResourceSettings.region`. Se a região for omitida, usa `us-east-1`. Região e sistema operacional participam dos filtros de preço.
 
 ## S3 com argumentos
 
-Informe a classe de armazenamento e as quantidades de requisições PUT e GET:
+Informe a classe de armazenamento, as quantidades de requisições PUT e GET e, opcionalmente, a região AWS:
 
 ```bash
 go run . s3 STANDARD 1000 2500
 ```
 
-O comando consulta as tarifas de requisições na AWS Price List para `us-east-1` e exibe os subtotais e o total em USD e BRL. A classe de armazenamento é validada e exibida; as tarifas são obtidas por região e tipo de requisição. A estimativa não inclui volume armazenado, recuperação de dados nem transferência.
+Acrescente o código da região como quarto argumento para consultar outra região, por exemplo `eu-west-1`. Quando omitido, o comando usa `us-east-1`. O endpoint do AWS Pricing permanece em `us-east-1`; a região do recurso é aplicada ao filtro da Price List. O relatório apresenta os subtotais e totais em USD e BRL. A classe de armazenamento é validada e exibida, mas não altera as tarifas de requisição. A estimativa não inclui volume armazenado, recuperação de dados nem transferência.
 
 ## S3 usando `events/CALCULATOR.json`
 
@@ -67,7 +67,7 @@ Execute sem argumentos para carregar as configurações de S3:
 go run . s3
 ```
 
-O campo `region` em `currentResourceSettings` é opcional e, quando omitido, usa `us-east-1`, a única região atualmente suportada para essa consulta.
+O campo `region` em `currentResourceSettings` é opcional e, quando omitido, usa `us-east-1`.
 
 ## Resultado
 
@@ -75,7 +75,6 @@ O relatório inclui a região configurada, as configurações do recurso, o SKU,
 
 ## Limites atuais
 
-- A consulta de preço usa On-Demand e filtra apenas por `instanceType`.
-- `region` e outras configurações são exibidas, mas ainda não filtram os resultados de preço.
-- A consulta da AWS Pricing API usa `us-east-1`.
+- A consulta EC2 usa On-Demand e filtra por `instanceType`, `regionCode` e `operatingSystem`.
+- O endpoint da AWS Pricing API usa `us-east-1`; a região do recurso é configurável nos comandos EC2 e S3.
 - Impostos, créditos e descontos não são considerados.

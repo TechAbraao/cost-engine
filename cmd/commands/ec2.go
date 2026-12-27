@@ -15,9 +15,9 @@ import (
 
 func NewEC2Command() *cobra.Command {
 	return &cobra.Command{
-		Use:   "ec2 [instance-type] [hours]",
+		Use:   "ec2 [instance-type] [hours] [region]",
 		Short: "Calcula o custo de uma instância EC2",
-		Args:  cobra.RangeArgs(0, 2),
+		Args:  cobra.RangeArgs(0, 3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			input, err := ResolveEC2Configuration(args)
 			if err != nil {
@@ -36,6 +36,8 @@ func NewEC2Command() *cobra.Command {
 			hourlyRate, sku, err := services.GetAWSEC2HourlyRate(
 				provider.GetPricingClient(),
 				input.InstanceType,
+				input.Region,
+				input.OperatingSystem,
 			)
 			if err != nil {
 				return err
@@ -77,11 +79,12 @@ type EC2Input struct {
 	InstanceType            string
 	Hours                   float64
 	Region                  string
+	OperatingSystem         string
 	CurrentResourceSettings json.RawMessage
 }
 
 func ResolveEC2Configuration(args []string) (EC2Input, error) {
-	if len(args) == 2 {
+	if len(args) == 2 || len(args) == 3 {
 		instanceType := strings.TrimSpace(args[0])
 		if instanceType == "" {
 			return EC2Input{}, fmt.Errorf("tipo da instância não pode estar vazio")
@@ -91,14 +94,20 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 		if err != nil || hours < 0 {
 			return EC2Input{}, fmt.Errorf("horas inválidas: %q", args[1])
 		}
+		region := validators.DEFAULT_REGION
+		if len(args) == 3 && strings.TrimSpace(args[2]) != "" {
+			region = strings.TrimSpace(args[2])
+		}
+		operatingSystem := "Linux"
 
 		settings, err := json.Marshal(struct {
 			Region          string `json:"region"`
 			InstanceType    string `json:"instanceType"`
 			OperatingSystem string `json:"operatingSystem"`
 		}{
-			Region:       validators.DEFAULT_REGION,
-			InstanceType: instanceType,
+			Region:          region,
+			InstanceType:    instanceType,
+			OperatingSystem: operatingSystem,
 		})
 		if err != nil {
 			return EC2Input{}, fmt.Errorf("serializar configurações da instância: %w", err)
@@ -107,7 +116,8 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 		return EC2Input{
 			InstanceType:            instanceType,
 			Hours:                   hours,
-			Region:                  validators.DEFAULT_REGION,
+			Region:                  region,
+			OperatingSystem:         operatingSystem,
 			CurrentResourceSettings: settings,
 		}, nil
 	}
@@ -130,8 +140,9 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 	}
 
 	var resourceSettings struct {
-		Region       string `json:"region"`
-		InstanceType string `json:"instanceType"`
+		Region          string `json:"region"`
+		InstanceType    string `json:"instanceType"`
+		OperatingSystem string `json:"operatingSystem"`
 	}
 	if err := json.Unmarshal(config.CurrentResourceSettings, &resourceSettings); err != nil {
 		return EC2Input{}, fmt.Errorf("interpretar currentResourceSettings em %s: %w", calculator.CalculatorConfigFile, err)
@@ -141,6 +152,10 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 	if instanceType == "" {
 		return EC2Input{}, fmt.Errorf("currentResourceSettings.instanceType não pode estar vazio em %s", calculator.CalculatorConfigFile)
 	}
+	region := strings.TrimSpace(resourceSettings.Region)
+	if region == "" {
+		region = validators.DEFAULT_REGION
+	}
 
 	if config.AnalysisPeriodHours < 0 {
 		return EC2Input{}, fmt.Errorf("analysisPeriodHours inválido em %s: deve ser maior ou igual a zero", calculator.CalculatorConfigFile)
@@ -149,7 +164,8 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 	return EC2Input{
 		InstanceType:            instanceType,
 		Hours:                   config.AnalysisPeriodHours,
-		Region:                  strings.TrimSpace(resourceSettings.Region),
+		Region:                  region,
+		OperatingSystem:         strings.TrimSpace(resourceSettings.OperatingSystem),
 		CurrentResourceSettings: config.CurrentResourceSettings,
 	}, nil
 }

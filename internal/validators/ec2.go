@@ -3,6 +3,7 @@ package validators
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 // Regisão DEFAULT por enquanto. Logo mais terá outras regiões da AWS.
@@ -20,15 +21,14 @@ func ValidateEC2CurrentResourceSettings(settingsBytes []byte) error {
 		return fmt.Errorf("interpretar currentResourceSettings: %w", err)
 	}
 
-	if settings.Region == nil || *settings.Region != DEFAULT_REGION {
-		return fmt.Errorf("campo obrigatório %q ausente ou região inválida, default é 'us-east-1'", "region")
-	}
-
 	if settings.InstanceType == nil {
 		return fmt.Errorf("campo obrigatório %q ausente ou null", "instanceType")
 	}
 	if settings.OperatingSystem == nil {
 		return fmt.Errorf("campo obrigatório %q ausente ou null", "operatingSystem")
+	}
+	if strings.TrimSpace(*settings.OperatingSystem) == "" {
+		return fmt.Errorf("campo obrigatório %q não pode estar vazio", "operatingSystem")
 	}
 
 	return nil

@@ -12,15 +12,15 @@ import (
 
 func NewS3Command() *cobra.Command {
 	return &cobra.Command{
-		Use:   "s3 [storage-class] [put-requests] [get-requests]",
+		Use:   "s3 [storage-class] [put-requests] [get-requests] [region]",
 		Short: "Estima o custo de requisições no S3",
-		Args:  cobra.RangeArgs(0, 3),
+		Args:  cobra.RangeArgs(0, 4),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			input, err := services.ResolveS3Configuration(args)
 			if err != nil {
 				return err
 			}
-			
+
 			estimate, err := services.GetAWSS3RequestEstimate(cmd.Context(), provider.GetPricingClient(), input)
 			if err != nil {
 				return err
