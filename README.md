@@ -24,7 +24,7 @@ Configure as credenciais usando a cadeia padrão do AWS SDK, por exemplo por mei
 
 ### Fluxo por argumentos da CLI `(CLI Flow)`
 
-Informe os parâmetros do recurso diretamente no comando. Consulte os formatos aceitos na [documentação da CLI](docs/docs/usage.md).
+Informe os parâmetros do recurso diretamente no comando usando flags. Os argumentos posicionais também são aceitos. Consulte os formatos aceitos na [documentação da CLI](docs/docs/usage.md).
 
 ### Fluxo por arquivo de configuração `(JSON Flow)`
 
@@ -33,11 +33,11 @@ Configure o serviço e os parâmetros do recurso em `events/CALCULATOR.json` e e
 ### Comandos
 
 ```text
-cost-engine ec2 <instance-type> <hours> [region] [operating-system]
-cost-engine s3 <storage-class> <put-requests> <get-requests> [region]
+cost-engine ec2 --instance-type <type> --hours <hours> [--region <region>] [--operating-system <os>]
+cost-engine s3 --storage-class <class> --put-requests <count> --get-requests <count> [--region <region>]
 ```
 
-No EC2, `operating-system` é opcional e usa `Linux` por padrão. Para informá-lo sem trocar a região padrão, passe `""` no argumento `region`.
+No EC2, `--operating-system` é opcional e usa `Linux` por padrão. Em ambos os comandos, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.
 
 Para consultar a documentação como site local, instale Node.js e npm e use:
 

@@ -28,7 +28,8 @@ Exemplo de configuração:
 	"currentResourceSettings": {
 		"region": "us-east-1",
 		"instanceType": "m5.large",
-		"operatingSystem": "Linux"
+		"operatingSystem": "Linux",
+		"tenancy": ""
 	}
 }
 ```

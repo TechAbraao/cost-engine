@@ -11,11 +11,29 @@ import (
 )
 
 func NewS3Command() *cobra.Command {
-	return &cobra.Command{
+	var storageClass, putRequests, getRequests, region string
+	command := &cobra.Command{
 		Use:   "s3 [storage-class] [put-requests] [get-requests] [region]",
 		Short: "Estima o custo de requisições no S3",
 		Args:  cobra.RangeArgs(0, 4),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			flagNames := []string{"storage-class", "put-requests", "get-requests", "region"}
+			flagsChanged := hasChangedFlag(cmd, flagNames...)
+			if flagsChanged && len(args) > 0 {
+				return fmt.Errorf("use flags ou argumentos posicionais, não ambos")
+			}
+			if flagsChanged {
+				if !cmd.Flags().Changed("storage-class") ||
+					!cmd.Flags().Changed("put-requests") ||
+					!cmd.Flags().Changed("get-requests") {
+					return fmt.Errorf("informe --storage-class, --put-requests e --get-requests para estimar as requisições S3")
+				}
+				args = []string{storageClass, putRequests, getRequests}
+				if cmd.Flags().Changed("region") {
+					args = append(args, region)
+				}
+			}
+
 			input, err := services.ResolveS3Configuration(args)
 			if err != nil {
 				return err
@@ -49,4 +67,9 @@ func NewS3Command() *cobra.Command {
 			return nil
 		},
 	}
+	command.Flags().StringVar(&storageClass, "storage-class", "", "Classe de armazenamento S3")
+	command.Flags().StringVar(&putRequests, "put-requests", "", "Quantidade de requisições PUT")
+	command.Flags().StringVar(&getRequests, "get-requests", "", "Quantidade de requisições GET")
+	command.Flags().StringVar(&region, "region", "", "Região AWS do recurso")
+	return command
 }

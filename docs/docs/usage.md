@@ -4,13 +4,21 @@ title: Uso da CLI
 
 # Uso da CLI
 
-## EC2 com argumentos
+## EC2 com flags
 
-Informe o tipo de instância e as horas de uso. Região e sistema operacional são argumentos opcionais; os padrões são `us-east-1` e `Linux`:
+Informe o tipo de instância e as horas de uso. Região e sistema operacional são opcionais; os padrões são `us-east-1` e `Linux`:
 
 ```bash
-go run . ec2 m5.large 10
+go run . ec2 --instance-type m5.large --hours 10 --region sa-east-1 --operating-system Linux
 ```
+
+Também é possível informar somente os parâmetros obrigatórios:
+
+```bash
+go run . ec2 --instance-type m5.large --hours 10
+```
+
+Os argumentos posicionais continuam disponíveis, por exemplo `go run . ec2 m5.large 10`.
 
 ## EC2 usando `events/CALCULATOR.json`
 
@@ -36,15 +44,21 @@ go run . ec2
 
 O CLI lê `analysisPeriodHours`, `currentResourceSettings.instanceType`, `currentResourceSettings.operatingSystem` e, opcionalmente, `currentResourceSettings.region`. Se a região for omitida, usa `us-east-1`. Região e sistema operacional participam dos filtros de preço.
 
-## S3 com argumentos
+## S3 com flags
 
-Informe a classe de armazenamento, as quantidades de requisições PUT e GET e, opcionalmente, a região AWS:
+Informe a classe de armazenamento e as quantidades de requisições PUT e GET. A região é opcional e, por padrão, usa `us-east-1`:
 
 ```bash
-go run . s3 STANDARD 1000 2500
+go run . s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500 --region sa-east-1
 ```
 
-Acrescente o código da região como quarto argumento para consultar outra região, por exemplo `eu-west-1`. Quando omitido, o comando usa `us-east-1`. O endpoint do AWS Pricing permanece em `us-east-1`; a região do recurso é aplicada ao filtro da Price List. O relatório apresenta os subtotais e totais em USD e BRL. A classe de armazenamento é validada e exibida, mas não altera as tarifas de requisição. A estimativa não inclui volume armazenado, recuperação de dados nem transferência.
+Exemplo sem região:
+
+```bash
+go run . s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500
+```
+
+Os argumentos posicionais continuam disponíveis, por exemplo `go run . s3 STANDARD 1000 2500`. O endpoint do AWS Pricing permanece em `us-east-1`; a região do recurso é aplicada ao filtro da Price List. O relatório apresenta os subtotais e totais em USD e BRL. A classe de armazenamento é validada e exibida, mas não altera as tarifas de requisição. A estimativa não inclui volume armazenado, recuperação de dados nem transferência.
 
 ## S3 usando `events/CALCULATOR.json`
 

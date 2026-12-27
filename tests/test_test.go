@@ -442,8 +442,49 @@ func TestEC2CommandReturnsCurrentResourceSettingsValidationError(t *testing.T) {
 		t.Fatalf("criar configuração: %v", err)
 	}
 
-	err := commands.NewEC2Command().RunE(nil, nil)
+	command := commands.NewEC2Command()
+	err := command.RunE(command, nil)
 	if err == nil {
 		t.Fatal("esperado erro para operatingSystem ausente em currentResourceSettings")
+	}
+}
+
+func TestEC2CommandFlagsRequireInstanceTypeAndHours(t *testing.T) {
+	command := commands.NewEC2Command()
+	command.SetArgs([]string{"--instance-type", "m5.large"})
+
+	_, err := command.ExecuteC()
+	if err == nil || !strings.Contains(err.Error(), "--instance-type e --hours") {
+		t.Fatalf("erro = %v, esperada mensagem sobre flags obrigatórias", err)
+	}
+}
+
+func TestEC2CommandRejectsMixingFlagsAndPositionalArguments(t *testing.T) {
+	command := commands.NewEC2Command()
+	command.SetArgs([]string{"m5.large", "10", "--region", "eu-west-1"})
+
+	_, err := command.ExecuteC()
+	if err == nil || err.Error() != "use flags ou argumentos posicionais, não ambos" {
+		t.Fatalf("erro = %v, esperada rejeição à mistura de formatos", err)
+	}
+}
+
+func TestS3CommandFlagsRequireStorageClassAndRequestCounts(t *testing.T) {
+	command := commands.NewS3Command()
+	command.SetArgs([]string{"--storage-class", "STANDARD", "--put-requests", "1000"})
+
+	_, err := command.ExecuteC()
+	if err == nil || !strings.Contains(err.Error(), "--storage-class, --put-requests e --get-requests") {
+		t.Fatalf("erro = %v, esperada mensagem sobre flags obrigatórias", err)
+	}
+}
+
+func TestS3CommandRejectsMixingFlagsAndPositionalArguments(t *testing.T) {
+	command := commands.NewS3Command()
+	command.SetArgs([]string{"STANDARD", "1000", "2500", "--region", "eu-west-1"})
+
+	_, err := command.ExecuteC()
+	if err == nil || err.Error() != "use flags ou argumentos posicionais, não ambos" {
+		t.Fatalf("erro = %v, esperada rejeição à mistura de formatos", err)
 	}
 }
