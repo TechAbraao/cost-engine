@@ -1,60 +1,73 @@
 # Cost Engine
 
-CLI em Go para estimar custos de recursos AWS.
+CLI em Go para consultar a AWS Price List e estimar custos de recursos. O projeto atualmente calcula o preço horário On-Demand de instâncias EC2 e o custo das requisições PUT/GET do S3. As estimativas são apresentadas em USD e BRL.
 
-| Serviço | CLI | `CALCULATOR.json` |
-| --- | :---: | :---: |
-| EC2 | Sim | Sim |
-| S3 | Não | Não |
-| Lambda | Não | Não |
-| Glue | Não | Não |
+## Serviços
+
+| Serviço | CLI | Arquivo de configuração | Documentação e exemplos |
+| --- | :---: | --- | --- |
+| EC2 | Sim | `events/CALCULATOR.json` | [EC2](assets/examples/aws/ec2/EC2.md) |
+| S3 (requisições) | Sim | `events/CALCULATOR.json` | [S3](assets/examples/aws/s3/S3.md) |
+| Lambda | Não | - | - |
+| Glue | Não | - | - |
+
+Os exemplos de entrada e as explicações por serviço ficam em [`assets/examples/`](assets/examples/). O S3 calcula apenas as requisições informadas; armazenamento, recuperação e transferência de dados não fazem parte da estimativa atual.
 
 ## Requisitos
 
-- Go 1.27 ou superior
-- Credenciais AWS com acesso à AWS Price List API
+- Go 1.27.4 ou superior
+- Credenciais AWS com permissão para consultar a AWS Price List API
 
-Configure as credenciais pelo AWS CLI (`aws configure`) ou pelas variáveis `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`. O cliente Pricing usa `us-east-1`.
+Configure as credenciais usando a cadeia padrão do AWS SDK, por exemplo por meio do AWS CLI ou das variáveis de ambiente da AWS. O cliente Pricing usa `us-east-1`.
 
-## Uso
+## Configuração e uso
 
-Consulte a [documentação do projeto](docs/docs/intro.md). Para executá-la como site local, instale Node.js 18+ e npm e use os comandos Make:
+Os comandos EC2 e S3 podem receber parâmetros diretamente ou carregar configurações de `events/CALCULATOR.json`. Consulte a [documentação da CLI](docs/docs/usage.md) e os [exemplos por serviço](assets/examples/) para os formatos de entrada e detalhes dos cálculos.
+
+Para consultar a documentação como site local, instale Node.js e npm e use:
 
 ```bash
-make          # Lista os comandos disponíveis
-make help     # Mostra a ajuda
 make docs-install
-make docs     # Inicia o site local
+make docs
 ```
 
-Após iniciar o servidor, acesse http://localhost:3000. Para gerar o site de documentação para produção, execute `make docs-build`.
+O site local fica disponível em http://localhost:3000. Para gerar a versão de produção, execute `make docs-build`.
 
-Passe o tipo de instância e as horas:
-
-```bash
-go run . ec2 m5.large 10
-```
-
-Ou configure [CALCULATOR.json](CALCULATOR.json) e execute sem argumentos:
-
-```json
-{
-  "service": "EC2",
-  "analysisPeriodHours": 10,
-  "currentResourceSettings": {
-    "region": "us-east-1",
-    "instanceType": "m5.large",
-    "operatingSystem": "Linux"
-  }
-}
-```
-
-```bash
-go run . ec2
-```
-
-O comando exibe as configurações, o preço por hora e a estimativa em USD e BRL. Para compilar:
+Para compilar a CLI:
 
 ```bash
 go build -o bin/cost-engine .
+```
+
+## Testes
+
+Os testes automatizados ficam no diretório [`tests/`](tests/). Execute-os com `go test ./tests`.
+
+## Estrutura do projeto
+
+```text
+.
+├── assets/
+│   ├── examples/
+│   │   ├── aws/
+│   │   │   ├── ec2/       # Exemplo e documentação do EC2
+│   │   │   └── s3/        # Exemplo e documentação do S3
+│   │   └── gcp/           # Exemplos GCP
+│   └── images/
+├── cmd/
+│   └── commands/          # Comandos da CLI
+├── docs/                  # Documentação Docusaurus
+├── events/                # Configurações de cálculo e comparação
+├── internal/
+│   ├── calculator/        # Configuração, moeda e cálculos auxiliares
+│   ├── output/            # Apresentação de resultados
+│   ├── provider/          # Clientes de APIs cloud
+│   ├── schemas/           # Modelos de dados
+│   ├── services/          # Consultas de preço por serviço
+│   ├── utils/
+│   └── validators/        # Validação de entradas
+├── tests/                 # Testes automatizados
+├── main.go                # Ponto de entrada
+├── Makefile               # Atalhos de documentação
+└── go.mod                 # Módulo e dependências Go
 ```

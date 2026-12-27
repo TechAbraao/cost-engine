@@ -1,5 +1,16 @@
 package schemas
 
+import "encoding/json"
+
+type CalculatorConfig struct {
+	Service                 string          `json:"service"`
+	Description             string          `json:"description"`
+	Region                  string          `json:"region"`
+	AnalysisPeriodHours     float64         `json:"analysisPeriodHours"`
+	ResourceID              string          `json:"resourceId"`
+	CurrentResourceSettings json.RawMessage `json:"currentResourceSettings"`
+}
+
 type EC2Terms struct {
 	Product struct {
 		SKU string `json:"sku"`

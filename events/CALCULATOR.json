@@ -1,0 +1,10 @@
+{
+  "service": "EC2",
+  "description": "",
+  "resourceId": "",
+  "currentResourceSettings": {
+    "storageClass": "STANDARD",
+    "putRequests": 1000,
+    "getRequests": 2500
+  }
+}
