@@ -81,6 +81,55 @@ func TestResolveEC2InputRejectsSingleArgument(t *testing.T) {
 	}
 }
 
+func TestValidateS3ArgsStorageClassMustBeText(t *testing.T) {
+	tests := []struct {
+		name         string
+		storageClass string
+		wantError    bool
+	}{
+		{name: "classe textual", storageClass: "STANDARD_IA"},
+		{name: "número inteiro", storageClass: "123", wantError: true},
+		{name: "número decimal", storageClass: "12.5", wantError: true},
+		{name: "vazio", storageClass: "   ", wantError: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validators.ValidateS3Args([]string{tt.storageClass, "0", "0"})
+			if (err != nil) != tt.wantError {
+				t.Fatalf("erro = %v, wantError = %t", err, tt.wantError)
+			}
+		})
+	}
+}
+
+func TestValidateS3ArgsRequestCountsMustBeNonNegativeIntegers(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+	}{
+		{name: "ambas as contagens válidas", args: []string{"STANDARD", "0", "25"}},
+		{name: "putRequests textual", args: []string{"STANDARD", "abc", "1"}},
+		{name: "putRequests decimal", args: []string{"STANDARD", "1.5", "1"}},
+		{name: "putRequests negativo", args: []string{"STANDARD", "-1", "1"}},
+		{name: "getRequests textual", args: []string{"STANDARD", "1", "abc"}},
+		{name: "getRequests decimal", args: []string{"STANDARD", "1", "1.5"}},
+		{name: "getRequests negativo", args: []string{"STANDARD", "1", "-1"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validators.ValidateS3Args(tt.args)
+			if tt.name == "ambas as contagens válidas" && err != nil {
+				t.Fatalf("argumentos válidos retornaram erro: %v", err)
+			}
+			if tt.name != "ambas as contagens válidas" && err == nil {
+				t.Fatal("esperado erro para contagem inválida")
+			}
+		})
+	}
+}
+
 func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	t.Chdir(t.TempDir())
 
