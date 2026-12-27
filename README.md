@@ -5,7 +5,7 @@ CLI em Go para estimar custos de recursos AWS.
 | Serviço | CLI | `CALCULATOR.json` |
 | --- | :---: | :---: |
 | EC2 | Sim | Sim |
-| S3 | Não | Não |
+| S3 (requisições) | Sim | Não |
 | Lambda | Não | Não |
 | Glue | Não | Não |
 

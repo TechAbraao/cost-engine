@@ -35,6 +35,18 @@ Exemplo de configuração:
 
 O projeto chama `GetProducts` com `ServiceCode` igual a `AmazonEC2` e um filtro `instanceType` do tipo `TERM_MATCH`. A solicitação pede até 10 produtos. Da resposta, o código percorre os termos `OnDemand` e seleciona a primeira dimensão de preço cuja unidade seja `Hrs`; o valor em `USD` é usado como tarifa horária. O SKU do produto selecionado também é exibido.
 
+## Parâmetros de precificação
+
+| Disponível no CLI | Parâmetro | Descrição |
+| --- | --- | --- |
+| Sim: argumento ou configuração | Tipo da instância (`instanceType`) | Enviado como filtro para a AWS Price List e usado para localizar o produto EC2. |
+| Sim: argumento ou configuração | Horas (`hours` / `analysisPeriodHours`) | Multiplicam a tarifa horária para calcular o custo estimado. |
+| Parcial: fixo no CLI ou configurado | Região (`region`) | O CLI usa `us-east-1`; no arquivo, o campo é obrigatório e validado como `us-east-1`. É exibido, mas não enviado como filtro do produto. |
+| Parcial: configuração | Sistema operacional (`operatingSystem`) | Obrigatório em `currentResourceSettings` e exibido no relatório, mas não enviado como filtro de preço. |
+| Fixo: On-Demand | Modelo de compra | O comando percorre termos `OnDemand`; não há opção para selecionar outro modelo. |
+| Sim: obtido da resposta | SKU | Identificador do produto escolhido pela consulta; exibido no relatório, não é uma entrada do usuário. |
+| Sim: exibe | Conversão de moeda | O total em USD é convertido para BRL usando uma cotação consultada em tempo de execução. |
+
 A estimativa é calculada assim:
 
 ```text

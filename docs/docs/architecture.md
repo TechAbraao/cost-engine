@@ -10,7 +10,7 @@ O fluxo do comando EC2 é:
 2. `cmd/commands/` resolve os argumentos ou carrega `CALCULATOR.json`.
 3. `internal/validators/` valida as configurações atuais do recurso.
 4. `internal/provider/` configura o cliente AWS Pricing.
-5. `internal/services/` consulta o preço EC2 usando os modelos de `internal/schemas/`.
+5. `internal/services/` consulta preços AWS usando os modelos de `internal/schemas/`; para S3, calcula as tarifas de requisições PUT e GET.
 6. `internal/calculator/` fornece o carregamento da configuração e a conversão de moeda.
 7. O comando apresenta a estimativa no terminal.
 

@@ -1,15 +1,75 @@
 package tests
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/TechAbraao/cost-engine/cmd/commands"
 	"github.com/TechAbraao/cost-engine/internal/calculator"
+	"github.com/TechAbraao/cost-engine/internal/schemas"
+	"github.com/TechAbraao/cost-engine/internal/services"
 	"github.com/TechAbraao/cost-engine/internal/validators"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/pricing"
 )
+
+type fakeS3PricingClient struct {
+	requestedGroups []string
+}
+
+func (client *fakeS3PricingClient) GetProducts(_ context.Context, input *pricing.GetProductsInput, _ ...func(*pricing.Options)) (*pricing.GetProductsOutput, error) {
+	if aws.ToString(input.ServiceCode) != "AmazonS3" {
+		return nil, fmt.Errorf("service code inesperado: %s", aws.ToString(input.ServiceCode))
+	}
+
+	filters := make(map[string]string, len(input.Filters))
+	for _, filter := range input.Filters {
+		filters[aws.ToString(filter.Field)] = aws.ToString(filter.Value)
+	}
+	if filters["location"] != "US East (N. Virginia)" {
+		return nil, fmt.Errorf("filtro de localização inesperado: %v", filters)
+	}
+
+	group := filters["group"]
+	client.requestedGroups = append(client.requestedGroups, group)
+	rate := map[string]string{
+		"S3-API-Tier1": "0.000005",
+		"S3-API-Tier2": "0.0000004",
+	}[group]
+	if rate == "" {
+		return nil, fmt.Errorf("grupo de requisições inesperado: %s", group)
+	}
+
+	usageTier := strings.TrimPrefix(group, "S3-API-")
+	annotation := fmt.Sprintf(`{"product":{"productFamily":"API Request","attributes":{"usagetype":"Requests-Annotation-%s"}},"terms":{"OnDemand":{"offer":{"priceDimensions":{"request":{"unit":"Requests","pricePerUnit":{"USD":"99"}}}}}}}`, usageTier)
+	price := fmt.Sprintf(`{"product":{"productFamily":"API Request","attributes":{"usagetype":"Requests-%s"}},"terms":{"OnDemand":{"offer":{"priceDimensions":{"request":{"unit":"Requests","pricePerUnit":{"USD":"%s"}}}}}}}`, usageTier, rate)
+	return &pricing.GetProductsOutput{PriceList: []string{annotation, price}}, nil
+}
+
+func TestGetAWSS3RequestEstimate(t *testing.T) {
+	client := &fakeS3PricingClient{}
+	estimate, err := services.GetAWSS3RequestEstimate(context.Background(), client, schemas.S3Input{
+		Region:       "us-east-1",
+		StorageClass: "STANDARD",
+		PutRequests:  1000,
+		GetRequests:  2500,
+	})
+	if err != nil {
+		t.Fatalf("estimar custo das requisições S3: %v", err)
+	}
+
+	if estimate.PutTotalUSD != 0.005 || estimate.GetTotalUSD != 0.001 || estimate.TotalUSD != 0.006 {
+		t.Fatalf("estimativa = (PUT %.9f, GET %.9f, total %.9f), esperado (0.005, 0.001, 0.006)", estimate.PutTotalUSD, estimate.GetTotalUSD, estimate.TotalUSD)
+	}
+	if len(client.requestedGroups) != 2 || client.requestedGroups[0] != "S3-API-Tier1" || client.requestedGroups[1] != "S3-API-Tier2" {
+		t.Fatalf("grupos consultados = %v, esperado [S3-API-Tier1 S3-API-Tier2]", client.requestedGroups)
+	}
+}
 
 func TestLoadCalculatorConfig(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "CALCULATOR.json")
