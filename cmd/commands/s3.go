@@ -20,7 +20,7 @@ func NewS3Command() *cobra.Command {
 			if err != nil {
 				return err
 			}
-
+			
 			estimate, err := services.GetAWSS3RequestEstimate(cmd.Context(), provider.GetPricingClient(), input)
 			if err != nil {
 				return err

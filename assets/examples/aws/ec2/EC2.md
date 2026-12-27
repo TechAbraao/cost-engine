@@ -15,7 +15,7 @@ cost-engine ec2 <instance-type> <hours>
 - `instance-type`: tipo da instância, por exemplo `m5.large`.
 - `hours`: horas de uso, como número decimal não negativo.
 
-Também é possível omitir os argumentos e fornecer os dados em `CALCULATOR.json`. Nesse modo, `analysisPeriodHours` informa as horas e `currentResourceSettings` deve conter `region`, `instanceType` e `operatingSystem`. A validação atual exige `region` igual a `us-east-1`.
+Também é possível omitir os argumentos e fornecer os dados em `events/CALCULATOR.json`. Nesse modo, `analysisPeriodHours` informa as horas e `currentResourceSettings` deve conter `region`, `instanceType` e `operatingSystem`. A validação atual exige `region` igual a `us-east-1`.
 
 Exemplo de configuração:
 

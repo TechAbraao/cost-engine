@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/TechAbraao/cost-engine/internal/calculator"
 	"github.com/TechAbraao/cost-engine/internal/schemas"
 	"github.com/TechAbraao/cost-engine/internal/validators"
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -27,6 +28,31 @@ type S3RequestEstimate struct {
 }
 
 func ResolveS3Configuration(args []string) (schemas.S3Input, error) {
+	if len(args) == 0 {
+		config, err := calculator.LoadCompareConfig(calculator.CalculatorConfigFile)
+		if err != nil {
+			return schemas.S3Input{}, err
+		}
+		if !strings.EqualFold(strings.TrimSpace(config.Service), "S3") {
+			return schemas.S3Input{}, fmt.Errorf("serviço inválido em %s: esperado S3, encontrado %q", calculator.CalculatorConfigFile, config.Service)
+		}
+		if len(config.CurrentResourceSettings) == 0 {
+			return schemas.S3Input{}, fmt.Errorf("currentResourceSettings não pode estar vazio em %s", calculator.CalculatorConfigFile)
+		}
+		if err := validators.ValidateS3CurrentResourceSettings(config.CurrentResourceSettings); err != nil {
+			return schemas.S3Input{}, err
+		}
+
+		var input schemas.S3Input
+		if err := json.Unmarshal(config.CurrentResourceSettings, &input); err != nil {
+			return schemas.S3Input{}, fmt.Errorf("interpretar currentResourceSettings do S3: %w", err)
+		}
+		input.StorageClass = strings.ToUpper(strings.TrimSpace(input.StorageClass))
+		if strings.TrimSpace(input.Region) == "" {
+			input.Region = validators.DEFAULT_REGION
+		}
+		return input, nil
+	}
 
 	if err := validators.ValidateS3Args(args); err != nil {
 		return schemas.S3Input{}, err

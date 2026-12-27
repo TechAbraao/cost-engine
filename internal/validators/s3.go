@@ -1,14 +1,41 @@
 package validators
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 )
 
-func ValidateS3CurrentResourceSettings([]byte) error {
-	return errors.New("validação de currentResourceSettings do S3 ainda não está implementada")
+func ValidateS3CurrentResourceSettings(settingsBytes []byte) error {
+	var settings struct {
+		Region       *string `json:"region"`
+		StorageClass *string `json:"storageClass"`
+		PutRequests  *int    `json:"putRequests"`
+		GetRequests  *int    `json:"getRequests"`
+	}
+	if err := json.Unmarshal(settingsBytes, &settings); err != nil {
+		return fmt.Errorf("interpretar currentResourceSettings do S3: %w", err)
+	}
+	if settings.StorageClass == nil {
+		return fmt.Errorf("campo obrigatório %q ausente ou null", "storageClass")
+	}
+	if settings.PutRequests == nil {
+		return fmt.Errorf("campo obrigatório %q ausente ou null", "putRequests")
+	}
+	if settings.GetRequests == nil {
+		return fmt.Errorf("campo obrigatório %q ausente ou null", "getRequests")
+	}
+	if settings.Region != nil && strings.TrimSpace(*settings.Region) != DEFAULT_REGION {
+		return fmt.Errorf("região S3 inválida: deve ser %q", DEFAULT_REGION)
+	}
+
+	return ValidateS3Args([]string{
+		*settings.StorageClass,
+		strconv.Itoa(*settings.PutRequests),
+		strconv.Itoa(*settings.GetRequests),
+	})
 }
 
 func ValidateS3Args(args []string) error {

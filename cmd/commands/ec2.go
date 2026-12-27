@@ -3,13 +3,14 @@ package commands
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
+
 	"github.com/TechAbraao/cost-engine/internal/calculator"
 	"github.com/TechAbraao/cost-engine/internal/provider"
 	"github.com/TechAbraao/cost-engine/internal/services"
 	"github.com/TechAbraao/cost-engine/internal/validators"
 	"github.com/spf13/cobra"
-	"strconv"
-	"strings"
 )
 
 func NewEC2Command() *cobra.Command {
@@ -112,7 +113,7 @@ func ResolveEC2Configuration(args []string) (EC2Input, error) {
 	}
 
 	if len(args) == 1 {
-		return EC2Input{}, fmt.Errorf("informe o tipo da instância e as horas, ou nenhum argumento para usar CALCULATOR.json")
+		return EC2Input{}, fmt.Errorf("informe o tipo da instância e as horas, ou nenhum argumento para usar %s", calculator.CalculatorConfigFile)
 	}
 
 	config, err := calculator.LoadCalculatorConfig(calculator.CalculatorConfigFile)

@@ -71,6 +71,33 @@ func TestGetAWSS3RequestEstimate(t *testing.T) {
 	}
 }
 
+func TestResolveS3ConfigurationFromCalculatorConfig(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll(filepath.Dir(calculator.CalculatorConfigFile), 0o700); err != nil {
+		t.Fatalf("criar diretório de configuração: %v", err)
+	}
+
+	content := []byte(`{
+		"service": "S3",
+		"currentResourceSettings": {
+			"storageClass": "STANDARD",
+			"putRequests": 1000,
+			"getRequests": 2500
+		}
+	}`)
+	if err := os.WriteFile(calculator.CalculatorConfigFile, content, 0o600); err != nil {
+		t.Fatalf("criar configuração S3: %v", err)
+	}
+
+	input, err := services.ResolveS3Configuration(nil)
+	if err != nil {
+		t.Fatalf("resolver configuração S3: %v", err)
+	}
+	if input.Region != validators.DEFAULT_REGION || input.StorageClass != "STANDARD" || input.PutRequests != 1000 || input.GetRequests != 2500 {
+		t.Fatalf("configuração = %+v, valores não correspondem ao arquivo", input)
+	}
+}
+
 func TestLoadCalculatorConfig(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "CALCULATOR.json")
 	content := []byte(`{
@@ -194,6 +221,9 @@ func TestValidateS3ArgsRequestCountsMustBeNonNegativeIntegers(t *testing.T) {
 
 func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	t.Chdir(t.TempDir())
+	if err := os.MkdirAll(filepath.Dir(calculator.CalculatorConfigFile), 0o700); err != nil {
+		t.Fatalf("criar diretório de configuração: %v", err)
+	}
 
 	content := []byte(`{
 		"service": "EC2",
@@ -205,7 +235,7 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 			"operatingSystem": "Linux"
 		}
 	}`)
-	if err := os.WriteFile("CALCULATOR.json", content, 0o600); err != nil {
+	if err := os.WriteFile(calculator.CalculatorConfigFile, content, 0o600); err != nil {
 		t.Fatalf("criar configuração: %v", err)
 	}
 
@@ -291,11 +321,11 @@ func TestValidateCurrentResourceSettings(t *testing.T) {
 			wantError: true,
 		},
 		{
-			name:             "validação S3 ainda não implementada",
+			name:             "currentResourceSettings S3 exige classe",
 			service:          "S3",
 			settings:         `{}`,
 			wantError:        true,
-			wantErrorMessage: "validação de currentResourceSettings do S3 ainda não está implementada",
+			wantErrorMessage: `campo obrigatório "storageClass" ausente ou null`,
 		},
 		{
 			name:             "serviço não suportado",
@@ -321,6 +351,9 @@ func TestValidateCurrentResourceSettings(t *testing.T) {
 
 func TestEC2CommandReturnsCurrentResourceSettingsValidationError(t *testing.T) {
 	t.Chdir(t.TempDir())
+	if err := os.MkdirAll(filepath.Dir(calculator.CalculatorConfigFile), 0o700); err != nil {
+		t.Fatalf("criar diretório de configuração: %v", err)
+	}
 
 	content := []byte(`{
 		"service": "EC2",
