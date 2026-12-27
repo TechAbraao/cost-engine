@@ -64,5 +64,5 @@ func validateClassS3(classS3 string) error {
 		}
 	}
 
-	return fmt.Errorf("classe de armazenamento S3 inválida: %q", classS3)
+	return fmt.Errorf("classe de armazenamento S3 inválida: %q\nclasses S3 aceitáveis: %s", classS3, strings.Join(acceptedClasses, ", "))
 }

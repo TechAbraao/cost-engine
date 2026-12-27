@@ -21,10 +21,10 @@ Configure as credenciais pelo AWS CLI (`aws configure`) ou pelas variáveis `AWS
 Consulte a [documentação do projeto](docs/docs/intro.md). Para executá-la como site local, instale Node.js 18+ e npm e use os comandos Make:
 
 ```bash
-make          # Lista os comandos disponíveis
-make help     # Mostra a ajuda
-make docs-install
-make docs     # Inicia o site local
+make              # Lista os comandos disponíveis
+make help         # Mostra a ajuda
+make docs-install # Instala as dependências
+make docs         # Inicia o site local
 ```
 
 Após iniciar o servidor, acesse http://localhost:3000. Para gerar o site de documentação para produção, execute `make docs-build`.
