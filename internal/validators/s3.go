@@ -28,6 +28,9 @@ func ValidateS3Args(args []string) error {
 	if _, err := strconv.ParseFloat(storageClass, 64); err == nil || errors.Is(err, strconv.ErrRange) {
 		return fmt.Errorf("o argumento 'storageClass' deve ser um nome de classe do S3, não um número: %q", storageClass)
 	}
+	if err := validateClassS3(storageClass); err != nil {
+		return err
+	}
 	putCount, err := strconv.Atoi(putRequests)
 	if err != nil || putCount < 0 {
 		return fmt.Errorf("o argumento 'putRequests' deve ser um inteiro não negativo: %q", putRequests)
@@ -38,4 +41,28 @@ func ValidateS3Args(args []string) error {
 	}
 
 	return nil
+}
+
+func validateClassS3(classS3 string) error {
+	acceptedClasses := []string{
+		"STANDARD",            // Uso geral, com baixa latência e alta disponibilidade.
+		"INTELLIGENT_TIERING", // Move dados automaticamente entre níveis de acesso.
+		"STANDARD_IA",         // Acesso infrequente, armazenado em várias zonas.
+		"ONEZONE_IA",          // Acesso infrequente, armazenado em uma zona.
+		"GLACIER_IR",          // Arquivamento com recuperação imediata.
+		"GLACIER",             // Arquivamento com recuperação flexível.
+		"DEEP_ARCHIVE",        // Arquivamento de longo prazo e acesso raro.
+		"EXPRESS_ONEZONE",     // Alto desempenho em uma única zona de disponibilidade.
+		"REDUCED_REDUNDANCY",  // Classe legada com redundância reduzida.
+		"OUTPOSTS",            // Armazenamento local em AWS Outposts.
+	}
+
+	classS3 = strings.ToUpper(strings.TrimSpace(classS3))
+	for _, acceptedClass := range acceptedClasses {
+		if classS3 == acceptedClass {
+			return nil
+		}
+	}
+
+	return fmt.Errorf("classe de armazenamento S3 inválida: %q", classS3)
 }

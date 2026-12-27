@@ -88,6 +88,8 @@ func TestValidateS3ArgsStorageClassMustBeText(t *testing.T) {
 		wantError    bool
 	}{
 		{name: "classe textual", storageClass: "STANDARD_IA"},
+		{name: "classe aceita sem distinção de caixa", storageClass: "standard"},
+		{name: "classe desconhecida", storageClass: "INVALID_CLASS", wantError: true},
 		{name: "número inteiro", storageClass: "123", wantError: true},
 		{name: "número decimal", storageClass: "12.5", wantError: true},
 		{name: "vazio", storageClass: "   ", wantError: true},
