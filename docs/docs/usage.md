@@ -6,7 +6,7 @@ title: Uso da CLI
 
 ## EC2 com argumentos
 
-Informe o tipo de instância e as horas de uso. A região é um terceiro argumento opcional; quando omitida, usa `us-east-1`:
+Informe o tipo de instância e as horas de uso. Região e sistema operacional são argumentos opcionais; os padrões são `us-east-1` e `Linux`:
 
 ```bash
 go run . ec2 m5.large 10

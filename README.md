@@ -1,6 +1,6 @@
 # Cost Engine
 
-CLI em Go para consultar a AWS Price List e estimar custos de recursos. O projeto atualmente calcula o preço horário On-Demand de instâncias EC2 e o custo das requisições PUT/GET do S3. As estimativas são apresentadas em USD e BRL.
+CLI em Go para consultar preços na AWS e estimar custos de recursos.
 
 ## Serviços
 
@@ -22,14 +22,22 @@ Configure as credenciais usando a cadeia padrão do AWS SDK, por exemplo por mei
 
 ## Configuração e uso
 
-Os comandos EC2 e S3 podem receber parâmetros diretamente ou carregar configurações de `events/CALCULATOR.json`. Ambos aceitam a região do recurso e usam `us-east-1` como padrão. Consulte a [documentação da CLI](docs/docs/usage.md) e os [exemplos por serviço](assets/examples/) para os formatos de entrada e detalhes dos cálculos.
+### Fluxo por argumentos da CLI `(CLI Flow)`
+
+Informe os parâmetros do recurso diretamente no comando. Consulte os formatos aceitos na [documentação da CLI](docs/docs/usage.md).
+
+### Fluxo por arquivo de configuração `(JSON Flow)`
+
+Configure o serviço e os parâmetros do recurso em `events/CALCULATOR.json` e execute o comando sem argumentos. Consulte os [exemplos por serviço](assets/examples/) para ver os formatos de configuração.
 
 ### Comandos
 
 ```text
-cost-engine ec2 <instance-type> <hours> [region]
+cost-engine ec2 <instance-type> <hours> [region] [operating-system]
 cost-engine s3 <storage-class> <put-requests> <get-requests> [region]
 ```
+
+No EC2, `operating-system` é opcional e usa `Linux` por padrão. Para informá-lo sem trocar a região padrão, passe `""` no argumento `region`.
 
 Para consultar a documentação como site local, instale Node.js e npm e use:
 
@@ -59,7 +67,7 @@ Os testes automatizados ficam no diretório [`tests/`](tests/). Execute-os com `
 │   │   ├── aws/
 │   │   │   ├── ec2/       # Exemplo e documentação do EC2
 │   │   │   └── s3/        # Exemplo e documentação do S3
-│   │   └── gcp/           # Exemplos GCP
+│   │   └── gcp/           # Exemplos GCP 
 │   └── images/
 ├── cmd/
 │   └── commands/          # Comandos da CLI
@@ -71,7 +79,7 @@ Os testes automatizados ficam no diretório [`tests/`](tests/). Execute-os com `
 │   ├── provider/          # Clientes de APIs cloud
 │   ├── schemas/           # Modelos de dados
 │   ├── services/          # Consultas de preço por serviço
-│   ├── utils/
+│   ├── utils/             # Utilitários disponíveis
 │   └── validators/        # Validação de entradas
 ├── tests/                 # Testes automatizados
 ├── main.go                # Ponto de entrada

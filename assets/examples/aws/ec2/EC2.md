@@ -9,12 +9,13 @@ O comando EC2 obtém uma tarifa sob demanda na AWS Price List API e calcula uma 
 O comando aceita os parâmetros abaixo:
 
 ```text
-cost-engine ec2 <instance-type> <hours> [region]
+cost-engine ec2 <instance-type> <hours> [region] [operating-system]
 ```
 
 - `instance-type`: tipo da instância, por exemplo `m5.large`.
 - `hours`: horas de uso, como número decimal não negativo.
 - `region`: código da região AWS para consultar o preço, por exemplo `us-east-1` ou `eu-west-1`. Opcional; usa `us-east-1` quando omitido.
+- `operating-system`: sistema operacional para filtrar o preço, por exemplo `Linux` ou `Windows`. Opcional; usa `Linux` quando omitido. Como é o quarto argumento, informe a região antes dele; use `""` para manter a região padrão.
 
 Também é possível omitir os argumentos e fornecer os dados em `events/CALCULATOR.json`. Nesse modo, `analysisPeriodHours` informa as horas e `currentResourceSettings` deve conter `instanceType` e `operatingSystem`; `region` é opcional e assume `us-east-1` quando omitida.
 
@@ -43,7 +44,7 @@ O projeto chama `GetProducts` com `ServiceCode` igual a `AmazonEC2` e filtra por
 | Sim: argumento ou configuração | Tipo da instância (`instanceType`) | Enviado como filtro para a AWS Price List e usado para localizar o produto EC2. |
 | Sim: argumento ou configuração | Horas (`hours` / `analysisPeriodHours`) | Multiplicam a tarifa horária para calcular o custo estimado. |
 | Sim: argumento ou configuração | Região (`region`) | Filtra o produto pelo código da região AWS. Se omitida nos argumentos ou na configuração, usa `us-east-1`. |
-| Sim: configuração | Sistema operacional (`operatingSystem`) | Filtra o produto pelo sistema operacional configurado em `currentResourceSettings`; com argumentos posicionais, assume Linux. |
+| Sim: argumento ou configuração | Sistema operacional (`operatingSystem`) | Filtra o produto pelo sistema operacional informado; usa Linux por padrão nos argumentos posicionais. |
 | Fixo: On-Demand | Modelo de compra | O comando percorre termos `OnDemand`; não há opção para selecionar outro modelo. |
 | Sim: obtido da resposta | SKU | Identificador do produto escolhido pela consulta; exibido no relatório, não é uma entrada do usuário. |
 | Sim: exibe | Conversão de moeda | O total em USD é convertido para BRL usando uma cotação consultada em tempo de execução. |

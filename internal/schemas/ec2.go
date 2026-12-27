@@ -2,6 +2,14 @@ package schemas
 
 import "encoding/json"
 
+type EC2Input struct {
+	InstanceType            string
+	Hours                   float64
+	Region                  string
+	OperatingSystem         string
+	CurrentResourceSettings json.RawMessage
+}
+
 type CalculatorConfig struct {
 	Service                 string          `json:"service"`
 	Description             string          `json:"description"`

@@ -196,7 +196,7 @@ func TestLoadCalculatorConfigRejectsInvalidJSON(t *testing.T) {
 }
 
 func TestResolveEC2InputFromArguments(t *testing.T) {
-	instanceType, hours, err := commands.ResolveEC2Input([]string{"m5.large", "12.5"})
+	instanceType, hours, err := services.ResolveEC2Input([]string{"m5.large", "12.5"})
 	if err != nil {
 		t.Fatalf("resolver argumentos: %v", err)
 	}
@@ -210,29 +210,32 @@ func TestResolveEC2ConfigurationRegionArgumentAndDefault(t *testing.T) {
 		name       string
 		args       []string
 		wantRegion string
+		wantOS     string
 	}{
-		{name: "região padrão", args: []string{"m5.large", "10"}, wantRegion: validators.DEFAULT_REGION},
-		{name: "região informada", args: []string{"m5.large", "10", "eu-west-1"}, wantRegion: "eu-west-1"},
+		{name: "região padrão e Linux padrão", args: []string{"m5.large", "10"}, wantRegion: validators.DEFAULT_REGION, wantOS: "Linux"},
+		{name: "região informada", args: []string{"m5.large", "10", "eu-west-1"}, wantRegion: "eu-west-1", wantOS: "Linux"},
+		{name: "região e sistema operacional informados", args: []string{"m5.large", "10", "eu-west-1", "Windows"}, wantRegion: "eu-west-1", wantOS: "Windows"},
+		{name: "sistema operacional com região padrão", args: []string{"m5.large", "10", "", "Windows"}, wantRegion: validators.DEFAULT_REGION, wantOS: "Windows"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			input, err := commands.ResolveEC2Configuration(tt.args)
+			input, err := services.ResolveEC2Configuration(tt.args)
 			if err != nil {
 				t.Fatalf("resolver configuração EC2: %v", err)
 			}
 			if input.Region != tt.wantRegion {
 				t.Fatalf("região = %q, esperada %q", input.Region, tt.wantRegion)
 			}
-			if input.OperatingSystem != "Linux" {
-				t.Fatalf("sistema operacional = %q, esperado Linux", input.OperatingSystem)
+			if input.OperatingSystem != tt.wantOS {
+				t.Fatalf("sistema operacional = %q, esperado %q", input.OperatingSystem, tt.wantOS)
 			}
 		})
 	}
 }
 
 func TestResolveEC2InputRejectsSingleArgument(t *testing.T) {
-	if _, _, err := commands.ResolveEC2Input([]string{"m5.large"}); err == nil {
+	if _, _, err := services.ResolveEC2Input([]string{"m5.large"}); err == nil {
 		t.Fatal("esperado erro para um único argumento")
 	}
 }
@@ -301,26 +304,29 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 		"currentResourceSettings": {
 			"region": "eu-west-1",
 			"instanceType": "t3.micro",
-			"operatingSystem": "Linux"
+			"operatingSystem": "Windows"
 		}
 	}`)
 	if err := os.WriteFile(calculator.CalculatorConfigFile, content, 0o600); err != nil {
 		t.Fatalf("criar configuração: %v", err)
 	}
 
-	input, err := commands.ResolveEC2Configuration(nil)
+	input, err := services.ResolveEC2Configuration(nil)
 	if err != nil {
 		t.Fatalf("resolver configuração: %v", err)
 	}
 	if input.InstanceType != "t3.micro" || input.Hours != 30 || input.Region != "eu-west-1" {
 		t.Fatalf("resultado = (%q, %.2f, %q), esperado (t3.micro, 30.00, eu-west-1)", input.InstanceType, input.Hours, input.Region)
 	}
+	if input.OperatingSystem != "Windows" {
+		t.Fatalf("sistema operacional = %q, esperado Windows", input.OperatingSystem)
+	}
 	var settings map[string]string
 	if err := json.Unmarshal(input.CurrentResourceSettings, &settings); err != nil {
 		t.Fatalf("interpretar currentResourceSettings resolvido: %v", err)
 	}
-	if settings["operatingSystem"] != "Linux" {
-		t.Errorf("operatingSystem = %q, esperado Linux", settings["operatingSystem"])
+	if settings["operatingSystem"] != "Windows" {
+		t.Errorf("operatingSystem = %q, esperado Windows", settings["operatingSystem"])
 	}
 	if settings["region"] != "eu-west-1" {
 		t.Errorf("region = %q, esperado eu-west-1", settings["region"])

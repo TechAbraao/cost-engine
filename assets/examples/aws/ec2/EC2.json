@@ -6,6 +6,6 @@
     "currentResourceSettings": {
         "region": "us-east-1",
         "instanceType": "",
-        "operatingSystem": ""
+        "operatingSystem": "Linux"
     }
 }
