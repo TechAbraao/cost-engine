@@ -8,7 +8,7 @@ CLI em Go para consultar preços na AWS e estimar custos de recursos.
 | --- | :---: | --- | --- |
 | EC2 | Sim | `events/CALCULATOR.json` | [EC2](assets/examples/aws/ec2/EC2.md) |
 | S3 (requisições) | Sim | `events/CALCULATOR.json` | [S3](assets/examples/aws/s3/S3.md) |
-| Lambda | Em desenvolvimento | Ainda não suportado | [Referência de configuração](assets/examples/aws/lambda/lambda.md) |
+| Lambda | Sim | `events/CALCULATOR.json` | [Lambda](assets/examples/aws/lambda/lambda.md) |
 | Glue | Não | - | - |
 
 Os exemplos de entrada e as explicações por serviço ficam em [`assets/examples/`](assets/examples/). O S3 calcula apenas as requisições informadas; armazenamento, recuperação e transferência de dados não fazem parte da estimativa atual.
@@ -50,9 +50,14 @@ go run . s3
 
 #### Funções serverless: Lambda
 
-O fluxo Lambda está em desenvolvimento e ainda não pode ser executado pela CLI. O arquivo [LAMBDA.json](assets/examples/aws/lambda/LAMBDA.json) registra os parâmetros previstos como referência.
+```text
+go run . lambda --invocations 1000 --duration-ms 250 --memory-mb 512
+go run . lambda
+```
 
-No EC2, `--operating-system` é opcional e usa `Linux` por padrão; `--tenancy` aceita `Shared`, `Dedicated` ou `Host` e usa `Shared` por padrão. Em EC2 e S3, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.
+O primeiro exemplo usa flags; o segundo carrega `events/CALCULATOR.json`. `--region` é opcional e usa `us-east-1`; `--architecture` aceita `x86_64` ou `arm64` e usa `x86_64` por padrão. O cálculo estima invocações e duração em USD e BRL; não inclui free tier nem provisioned concurrency. Veja a [documentação do Lambda](assets/examples/aws/lambda/lambda.md) para os campos e a fórmula.
+
+No EC2, `--operating-system` é opcional e usa `Linux` por padrão; `--tenancy` aceita `Shared`, `Dedicated` ou `Host` e usa `Shared` por padrão. Em EC2, S3 e Lambda, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.
 
 Cada execução mostra a configuração normalizada usada na consulta, independentemente de ter sido informada por flags, argumentos posicionais ou `events/CALCULATOR.json`.
 
@@ -83,7 +88,7 @@ Os testes automatizados ficam no diretório [`tests/`](tests/). Execute-os com `
 │   ├── examples/
 │   │   ├── aws/
 │   │   │   ├── ec2/       # Exemplo e documentação do EC2
-│   │   │   ├── lambda/    # Referência de configuração do Lambda
+│   │   │   ├── lambda/    # Exemplo e documentação do Lambda
 │   │   │   └── s3/        # Exemplo e documentação do S3
 │   │   └── gcp/           # Exemplos GCP 
 │   └── images/

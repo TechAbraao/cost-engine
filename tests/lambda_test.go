@@ -38,18 +38,21 @@ func (client *fakeLambdaPricingClient) GetProducts(_ context.Context, input *pri
 	client.regions = append(client.regions, filters["regionCode"])
 	unit := "Requests"
 	rate := "0.0000002"
+	highRate := "0.0000001"
 	switch group {
 	case "AWS-Lambda-Requests":
 	case "AWS-Lambda-Duration":
 		unit = "Lambda-GB-Second"
 		rate = "0.000016"
+		highRate = "0.000008"
 	case "AWS-Lambda-Duration-ARM":
 		unit = "Lambda-GB-Second"
 		rate = "0.0000133333"
+		highRate = "0.0000066667"
 	default:
 		return nil, fmt.Errorf("grupo Lambda inesperado: %s", group)
 	}
-	product := fmt.Sprintf(`{"product":{"attributes":{"group":%q}},"terms":{"OnDemand":{"offer":{"priceDimensions":{"free":{"unit":%q,"beginRange":"0","pricePerUnit":{"USD":"0"}},"paid":{"unit":%q,"beginRange":"1000000","pricePerUnit":{"USD":%q}}}}}}}`, group, unit, unit, rate)
+	product := fmt.Sprintf(`{"product":{"attributes":{"group":%q}},"terms":{"OnDemand":{"offer":{"priceDimensions":{"free":{"unit":%q,"beginRange":"0","pricePerUnit":{"USD":"0"}},"paid":{"unit":%q,"beginRange":"1000000","pricePerUnit":{"USD":%q}},"high":{"unit":%q,"beginRange":"2000000","pricePerUnit":{"USD":%q}}}}}}}`, group, unit, unit, rate, unit, highRate)
 	return &pricing.GetProductsOutput{PriceList: []string{product}}, nil
 }
 
@@ -90,6 +93,23 @@ func TestGetAWSLambdaEstimateUsesARMPriceGroup(t *testing.T) {
 	}
 	if client.groups[1] != "AWS-Lambda-Duration-ARM" {
 		t.Fatalf("grupo de duração = %q, esperado AWS-Lambda-Duration-ARM", client.groups[1])
+	}
+}
+
+func TestGetAWSLambdaEstimateAppliesProgressivePricingTiers(t *testing.T) {
+	client := &fakeLambdaPricingClient{}
+	estimate, err := services.GetAWSLambdaEstimate(context.Background(), client, schemas.LambdaInput{
+		Region:       "us-east-1",
+		Invocations:  3000000,
+		DurationMs:   900000,
+		MemoryMB:     1024,
+		Architecture: "x86_64",
+	})
+	if err != nil {
+		t.Fatalf("estimar custo Lambda por faixas: %v", err)
+	}
+	if math.Abs(estimate.RequestCostUSD-0.5) > 1e-9 || math.Abs(estimate.DurationCostUSD-21616) > 1e-6 || math.Abs(estimate.TotalUSD-21616.5) > 1e-6 {
+		t.Fatalf("custos por faixa = (requisições %.6f, duração %.6f, total %.6f)", estimate.RequestCostUSD, estimate.DurationCostUSD, estimate.TotalUSD)
 	}
 }
 
