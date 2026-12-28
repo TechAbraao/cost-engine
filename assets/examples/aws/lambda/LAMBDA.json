@@ -1,0 +1,13 @@
+{
+    "service": "LAMBDA",
+    "description": "Estimativa de custo de AWS Lambda.",
+    "analysisPeriodHours": 30,
+    "resourceId": "",
+    "currentResourceSettings": {
+        "region": "us-east-1",
+        "invocations": 1000,
+        "durationMs": 250,
+        "memoryMb": 512,
+        "architecture": "x86_64"
+    }
+}

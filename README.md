@@ -8,7 +8,7 @@ CLI em Go para consultar preços na AWS e estimar custos de recursos.
 | --- | :---: | --- | --- |
 | EC2 | Sim | `events/CALCULATOR.json` | [EC2](assets/examples/aws/ec2/EC2.md) |
 | S3 (requisições) | Sim | `events/CALCULATOR.json` | [S3](assets/examples/aws/s3/S3.md) |
-| Lambda | Não | - | - |
+| Lambda | Sim | - | - |
 | Glue | Não | - | - |
 
 Os exemplos de entrada e as explicações por serviço ficam em [`assets/examples/`](assets/examples/). O S3 calcula apenas as requisições informadas; armazenamento, recuperação e transferência de dados não fazem parte da estimativa atual.
@@ -35,8 +35,21 @@ Configure o serviço e os parâmetros do recurso em `events/CALCULATOR.json` e e
 Execute os comandos diretamente com `go run .`:
 
 ```text
+# Fluxo por argumento da CLI
 go run . ec2 --instance-type m5.large --hours 10
+# Fluxo por arquivo de configuração
+# go run . ec2
+
+
+# Fluxo por argumento da CLI
 go run . s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500
+# Fluxo por arquivo de configuração
+go run . s3
+
+# Fluxo por argumento da CLI
+go run . lambda (TODO)
+# Fluxo por arquivo de configuração
+go run . lambda (TODO)
 ```
 
 No EC2, `--operating-system` é opcional e usa `Linux` por padrão; `--tenancy` aceita `Shared`, `Dedicated` ou `Host` e usa `Shared` por padrão. Em ambos os comandos, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.

@@ -11,6 +11,7 @@ import (
 func RegisterCommands(root *cobra.Command) {
 	root.AddCommand(commands.NewEC2Command())
 	root.AddCommand(commands.NewS3Command())
+	root.AddCommand(commands.NewLambdaCommand())
 }
 
 var RootCmd = &cobra.Command{
