@@ -11,6 +11,7 @@ import (
 
 	"github.com/TechAbraao/cost-engine/cmd/commands"
 	"github.com/TechAbraao/cost-engine/internal/calculator"
+	"github.com/TechAbraao/cost-engine/internal/output"
 	"github.com/TechAbraao/cost-engine/internal/schemas"
 	"github.com/TechAbraao/cost-engine/internal/services"
 	"github.com/TechAbraao/cost-engine/internal/validators"
@@ -90,17 +91,67 @@ func TestGetAWSS3RequestEstimate(t *testing.T) {
 	}
 }
 
-func TestGetAWSEC2HourlyRateFiltersByRegionAndOperatingSystem(t *testing.T) {
+func TestGetAWSEC2HourlyRateFiltersByRegionOperatingSystemAndTenancy(t *testing.T) {
 	client := &fakeEC2PricingClient{}
-	price, sku, err := services.GetAWSEC2HourlyRate(client, "m5.large", "eu-west-1", "Windows")
+	price, sku, err := services.GetAWSEC2HourlyRate(client, "m5.large", "eu-west-1", "Windows", "Dedicated")
 	if err != nil {
 		t.Fatalf("consultar preço EC2: %v", err)
 	}
 	if price != 0.25 || sku != "sku-123" {
 		t.Fatalf("resultado = (%v, %q), esperado (0.25, sku-123)", price, sku)
 	}
-	if client.filters["regionCode"] != "eu-west-1" || client.filters["operatingSystem"] != "Windows" {
-		t.Fatalf("filtros = %v, esperado regionCode=eu-west-1 e operatingSystem=Windows", client.filters)
+	if client.filters["regionCode"] != "eu-west-1" ||
+		client.filters["operatingSystem"] != "Windows" ||
+		client.filters["tenancy"] != "Dedicated" {
+		t.Fatalf("filtros = %v, esperado regionCode=eu-west-1, operatingSystem=Windows e tenancy=Dedicated", client.filters)
+	}
+}
+
+func TestFormatEC2Configuration(t *testing.T) {
+	formatted, err := output.FormatEC2Configuration(schemas.EC2Input{
+		InstanceType:    "m5.large",
+		Hours:           10,
+		Region:          "eu-west-1",
+		OperatingSystem: "Linux",
+		Tenancy:         "Dedicated",
+	})
+	if err != nil {
+		t.Fatalf("formatar configuração EC2: %v", err)
+	}
+
+	var configuration output.EC2Configuration
+	if err := json.Unmarshal(formatted, &configuration); err != nil {
+		t.Fatalf("interpretar configuração EC2 formatada: %v", err)
+	}
+	if configuration.InstanceType != "m5.large" ||
+		configuration.Hours != 10 ||
+		configuration.Region != "eu-west-1" ||
+		configuration.OperatingSystem != "Linux" ||
+		configuration.Tenancy != "Dedicated" {
+		t.Fatalf("configuração formatada contém valores inesperados: %+v", configuration)
+	}
+}
+
+func TestFormatS3Configuration(t *testing.T) {
+	formatted, err := output.FormatS3Configuration(schemas.S3Input{
+		Region:       "eu-west-1",
+		StorageClass: "STANDARD",
+		PutRequests:  1000,
+		GetRequests:  2500,
+	})
+	if err != nil {
+		t.Fatalf("formatar configuração S3: %v", err)
+	}
+
+	var configuration output.S3Configuration
+	if err := json.Unmarshal(formatted, &configuration); err != nil {
+		t.Fatalf("interpretar configuração S3 formatada: %v", err)
+	}
+	if configuration.Region != "eu-west-1" ||
+		configuration.StorageClass != "STANDARD" ||
+		configuration.PutRequests != 1000 ||
+		configuration.GetRequests != 2500 {
+		t.Fatalf("configuração formatada contém valores inesperados: %+v", configuration)
 	}
 }
 
@@ -207,15 +258,17 @@ func TestResolveEC2InputFromArguments(t *testing.T) {
 
 func TestResolveEC2ConfigurationRegionArgumentAndDefault(t *testing.T) {
 	tests := []struct {
-		name       string
-		args       []string
-		wantRegion string
-		wantOS     string
+		name        string
+		args        []string
+		wantRegion  string
+		wantOS      string
+		wantTenancy string
 	}{
-		{name: "região padrão e Linux padrão", args: []string{"m5.large", "10"}, wantRegion: validators.DEFAULT_REGION, wantOS: "Linux"},
-		{name: "região informada", args: []string{"m5.large", "10", "eu-west-1"}, wantRegion: "eu-west-1", wantOS: "Linux"},
-		{name: "região e sistema operacional informados", args: []string{"m5.large", "10", "eu-west-1", "Windows"}, wantRegion: "eu-west-1", wantOS: "Windows"},
-		{name: "sistema operacional com região padrão", args: []string{"m5.large", "10", "", "Windows"}, wantRegion: validators.DEFAULT_REGION, wantOS: "Windows"},
+		{name: "região padrão, Linux e tenancy padrão", args: []string{"m5.large", "10"}, wantRegion: validators.DEFAULT_REGION, wantOS: "Linux", wantTenancy: "Shared"},
+		{name: "região informada", args: []string{"m5.large", "10", "eu-west-1"}, wantRegion: "eu-west-1", wantOS: "Linux", wantTenancy: "Shared"},
+		{name: "região e sistema operacional informados", args: []string{"m5.large", "10", "eu-west-1", "Windows"}, wantRegion: "eu-west-1", wantOS: "Windows", wantTenancy: "Shared"},
+		{name: "sistema operacional com região padrão", args: []string{"m5.large", "10", "", "Windows"}, wantRegion: validators.DEFAULT_REGION, wantOS: "Windows", wantTenancy: "Shared"},
+		{name: "tenancy informada", args: []string{"m5.large", "10", "", "Linux", "Dedicated"}, wantRegion: validators.DEFAULT_REGION, wantOS: "Linux", wantTenancy: "Dedicated"},
 	}
 
 	for _, tt := range tests {
@@ -229,6 +282,9 @@ func TestResolveEC2ConfigurationRegionArgumentAndDefault(t *testing.T) {
 			}
 			if input.OperatingSystem != tt.wantOS {
 				t.Fatalf("sistema operacional = %q, esperado %q", input.OperatingSystem, tt.wantOS)
+			}
+			if input.Tenancy != tt.wantTenancy {
+				t.Fatalf("tenancy = %q, esperada %q", input.Tenancy, tt.wantTenancy)
 			}
 		})
 	}
@@ -304,7 +360,8 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 		"currentResourceSettings": {
 			"region": "eu-west-1",
 			"instanceType": "t3.micro",
-			"operatingSystem": "Windows"
+			"operatingSystem": "Windows",
+			"tenancy": "Dedicated"
 		}
 	}`)
 	if err := os.WriteFile(calculator.CalculatorConfigFile, content, 0o600); err != nil {
@@ -321,6 +378,9 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	if input.OperatingSystem != "Windows" {
 		t.Fatalf("sistema operacional = %q, esperado Windows", input.OperatingSystem)
 	}
+	if input.Tenancy != "Dedicated" {
+		t.Fatalf("tenancy = %q, esperado Dedicated", input.Tenancy)
+	}
 	var settings map[string]string
 	if err := json.Unmarshal(input.CurrentResourceSettings, &settings); err != nil {
 		t.Fatalf("interpretar currentResourceSettings resolvido: %v", err)
@@ -330,6 +390,9 @@ func TestResolveEC2InputFromCalculatorConfig(t *testing.T) {
 	}
 	if settings["region"] != "eu-west-1" {
 		t.Errorf("region = %q, esperado eu-west-1", settings["region"])
+	}
+	if settings["tenancy"] != "Dedicated" {
+		t.Errorf("tenancy = %q, esperado Dedicated", settings["tenancy"])
 	}
 }
 
@@ -364,6 +427,18 @@ func TestValidateCurrentResourceSettings(t *testing.T) {
 			service:   "EC2",
 			settings:  `{"region":"sa-east-1","instanceType":"m5.large","operatingSystem":"Linux"}`,
 			wantError: false,
+		},
+		{
+			name:      "tenancy válida",
+			service:   "EC2",
+			settings:  `{"instanceType":"m5.large","operatingSystem":"Linux","tenancy":"Dedicated"}`,
+			wantError: false,
+		},
+		{
+			name:      "tenancy inválida",
+			service:   "EC2",
+			settings:  `{"instanceType":"m5.large","operatingSystem":"Linux","tenancy":"invalid"}`,
+			wantError: true,
 		},
 		{
 			name:      "instanceType ausente",

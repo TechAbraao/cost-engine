@@ -7,6 +7,7 @@ type EC2Input struct {
 	Hours                   float64
 	Region                  string
 	OperatingSystem         string
+	Tenancy                 string
 	CurrentResourceSettings json.RawMessage
 }
 

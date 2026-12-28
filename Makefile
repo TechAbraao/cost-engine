@@ -7,6 +7,7 @@ help:
 	@echo "  make docs-install Instala as dependências do Docusaurus"
 	@echo "  make docs         Inicia o servidor local da documentação"
 	@echo "  make docs-build   Gera a documentação para produção"
+	@echo '  make run ARGS="..." Executa a CLI com os argumentos informados'
 
 docs-install:
 	cd docs && npm install

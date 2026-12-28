@@ -7,6 +7,6 @@
         "region": "us-east-1",
         "instanceType": "",
         "operatingSystem": "Linux",
-        "tenancy": ""
+        "tenancy": "Shared"
     }
 }

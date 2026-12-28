@@ -4,12 +4,19 @@ title: Uso da CLI
 
 # Uso da CLI
 
-## EC2 com flags
-
-Informe o tipo de instância e as horas de uso. Região e sistema operacional são opcionais; os padrões são `us-east-1` e `Linux`:
+Os comandos abaixo também podem ser executados com `make run ARGS="..."`, por exemplo:
 
 ```bash
-go run . ec2 --instance-type m5.large --hours 10 --region sa-east-1 --operating-system Linux
+make run ARGS="ec2 --instance-type m5.large --hours 10"
+make run ARGS="s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500"
+```
+
+## EC2 com flags
+
+Informe o tipo de instância e as horas de uso. Região, sistema operacional e tenancy são opcionais; os padrões são `us-east-1`, `Linux` e `Shared`:
+
+```bash
+go run . ec2 --instance-type m5.large --hours 10 --region sa-east-1 --operating-system Linux --tenancy Dedicated
 ```
 
 Também é possível informar somente os parâmetros obrigatórios:
@@ -18,7 +25,7 @@ Também é possível informar somente os parâmetros obrigatórios:
 go run . ec2 --instance-type m5.large --hours 10
 ```
 
-Os argumentos posicionais continuam disponíveis, por exemplo `go run . ec2 m5.large 10`.
+Os argumentos posicionais continuam disponíveis, por exemplo `go run . ec2 m5.large 10` ou `go run . ec2 m5.large 10 us-east-1 Linux Dedicated`.
 
 ## EC2 usando `events/CALCULATOR.json`
 
@@ -31,7 +38,8 @@ Configure `events/CALCULATOR.json`:
   "currentResourceSettings": {
     "region": "us-east-1",
     "instanceType": "m5.large",
-    "operatingSystem": "Linux"
+    "operatingSystem": "Linux",
+    "tenancy": "Shared"
   }
 }
 ```
@@ -42,7 +50,7 @@ Execute o comando sem argumentos:
 go run . ec2
 ```
 
-O CLI lê `analysisPeriodHours`, `currentResourceSettings.instanceType`, `currentResourceSettings.operatingSystem` e, opcionalmente, `currentResourceSettings.region`. Se a região for omitida, usa `us-east-1`. Região e sistema operacional participam dos filtros de preço.
+O CLI lê `analysisPeriodHours` e os campos de `currentResourceSettings`. `region` é opcional e usa `us-east-1` quando omitida; `tenancy` também é opcional e usa `Shared`. Informe `operatingSystem` em `currentResourceSettings`.
 
 ## S3 com flags
 
@@ -85,7 +93,9 @@ O campo `region` em `currentResourceSettings` é opcional e, quando omitido, usa
 
 ## Resultado
 
-O relatório inclui a região configurada, as configurações do recurso, o SKU, o preço por hora e o total estimado em USD e BRL. A conversão para BRL usa a cotação consultada em tempo de execução.
+Cada execução mostra no terminal a configuração normalizada usada para consultar os preços, independentemente de ter sido fornecida por flags, argumentos posicionais ou `events/CALCULATOR.json`.
+
+A conversão para BRL usa a cotação consultada em tempo de execução.
 
 ## Limites atuais
 

@@ -28,9 +28,8 @@ func ResolveEC2Input(args []string) (string, float64, error) {
 }
 
 func ResolveEC2Configuration(args []string) (schemas.EC2Input, error) {
-	
 	// Fluxo via comandos CLI
-	if len(args) >= 2 && len(args) <= 4 {
+	if len(args) >= 2 && len(args) <= 5 {
 		instanceType := strings.TrimSpace(args[0])
 		if instanceType == "" {
 			return schemas.EC2Input{}, fmt.Errorf("tipo da instância não pode estar vazio")
@@ -45,10 +44,18 @@ func ResolveEC2Configuration(args []string) (schemas.EC2Input, error) {
 			region = strings.TrimSpace(args[2])
 		}
 		operatingSystem := "Linux"
-		if len(args) == 4 {
+		if len(args) >= 4 {
 			operatingSystem = strings.TrimSpace(args[3])
 			if operatingSystem == "" {
 				return schemas.EC2Input{}, fmt.Errorf("sistema operacional não pode estar vazio")
+			}
+		}
+		tenancy := validators.DEFAULT_EC2_TENANCY
+		if len(args) == 5 {
+			var err error
+			tenancy, err = validators.NormalizeEC2Tenancy(args[4])
+			if err != nil {
+				return schemas.EC2Input{}, err
 			}
 		}
 
@@ -56,10 +63,12 @@ func ResolveEC2Configuration(args []string) (schemas.EC2Input, error) {
 			Region          string `json:"region"`
 			InstanceType    string `json:"instanceType"`
 			OperatingSystem string `json:"operatingSystem"`
+			Tenancy         string `json:"tenancy"`
 		}{
 			Region:          region,
 			InstanceType:    instanceType,
 			OperatingSystem: operatingSystem,
+			Tenancy:         tenancy,
 		})
 		if err != nil {
 			return schemas.EC2Input{}, fmt.Errorf("serializar configurações da instância: %w", err)
@@ -70,6 +79,7 @@ func ResolveEC2Configuration(args []string) (schemas.EC2Input, error) {
 			Hours:                   hours,
 			Region:                  region,
 			OperatingSystem:         operatingSystem,
+			Tenancy:                 tenancy,
 			CurrentResourceSettings: settings,
 		}, nil
 	}
@@ -95,6 +105,7 @@ func ResolveEC2Configuration(args []string) (schemas.EC2Input, error) {
 		Region          string `json:"region"`
 		InstanceType    string `json:"instanceType"`
 		OperatingSystem string `json:"operatingSystem"`
+		Tenancy         string `json:"tenancy"`
 	}
 	if err := json.Unmarshal(config.CurrentResourceSettings, &resourceSettings); err != nil {
 		return schemas.EC2Input{}, fmt.Errorf("interpretar currentResourceSettings em %s: %w", calculator.CalculatorConfigFile, err)
@@ -111,23 +122,34 @@ func ResolveEC2Configuration(args []string) (schemas.EC2Input, error) {
 	if config.AnalysisPeriodHours < 0 {
 		return schemas.EC2Input{}, fmt.Errorf("analysisPeriodHours inválido em %s: deve ser maior ou igual a zero", calculator.CalculatorConfigFile)
 	}
+	tenancy, err := validators.NormalizeEC2Tenancy(resourceSettings.Tenancy)
+	if err != nil {
+		return schemas.EC2Input{}, fmt.Errorf("currentResourceSettings.tenancy em %s: %w", calculator.CalculatorConfigFile, err)
+	}
 
 	return schemas.EC2Input{
 		InstanceType:            instanceType,
 		Hours:                   config.AnalysisPeriodHours,
 		Region:                  region,
 		OperatingSystem:         strings.TrimSpace(resourceSettings.OperatingSystem),
+		Tenancy:                 tenancy,
 		CurrentResourceSettings: config.CurrentResourceSettings,
 	}, nil
 }
 
-func GetAWSEC2HourlyRate(client ec2PricingClient, instanceType, region, operatingSystem string) (float64, string, error) {
+func GetAWSEC2HourlyRate(client ec2PricingClient, instanceType, region, operatingSystem, tenancy string) (float64, string, error) {
+	tenancy, err := validators.NormalizeEC2Tenancy(tenancy)
+	if err != nil {
+		return 0, "", err
+	}
+
 	output, err := client.GetProducts(context.Background(), &pricing.GetProductsInput{
 		ServiceCode: aws.String("AmazonEC2"),
 		Filters: []types.Filter{
 			{Type: types.FilterTypeTermMatch, Field: aws.String("instanceType"), Value: aws.String(instanceType)},
 			{Type: types.FilterTypeTermMatch, Field: aws.String("regionCode"), Value: aws.String(region)},
 			{Type: types.FilterTypeTermMatch, Field: aws.String("operatingSystem"), Value: aws.String(operatingSystem)},
+			{Type: types.FilterTypeTermMatch, Field: aws.String("tenancy"), Value: aws.String(tenancy)},
 		},
 		MaxResults: aws.Int32(10),
 	})

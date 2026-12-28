@@ -2,8 +2,10 @@ package commands
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/TechAbraao/cost-engine/internal/calculator"
+	"github.com/TechAbraao/cost-engine/internal/output"
 	"github.com/TechAbraao/cost-engine/internal/provider"
 	"github.com/spf13/cobra"
 
@@ -48,12 +50,18 @@ func NewS3Command() *cobra.Command {
 			if status != 200 {
 				return fmt.Errorf("converter estimativa de USD para BRL: status HTTP %.0f", status)
 			}
+			settingsJSON, err := output.FormatS3Configuration(input)
+			if err != nil {
+				return fmt.Errorf("formatar configuração S3: %w", err)
+			}
 
 			fmt.Println()
 			fmt.Println("  S3 | ESTIMATIVA DE CUSTO DE REQUISIÇÕES")
 			fmt.Println("----------------------------------------")
-			fmt.Printf("  %-25s %s\n", "> Região:", input.Region)
-			fmt.Printf("  %-25s %s\n", "> Classe de armazenamento:", input.StorageClass)
+			fmt.Println("  CONFIGURAÇÃO UTILIZADA")
+			fmt.Printf("  %s\n", strings.ReplaceAll(string(settingsJSON), "\n", "\n  "))
+			fmt.Println("----------------------------------------")
+			fmt.Println("  PREÇOS")
 			fmt.Printf("  %-25s %d (US$ %.10f cada)\n", "> Requisições PUT:", input.PutRequests, estimate.PutPricePerRequestUSD)
 			fmt.Printf("  %-25s %d (US$ %.10f cada)\n", "> Requisições GET:", input.GetRequests, estimate.GetPricePerRequestUSD)
 			fmt.Println("----------------------------------------")

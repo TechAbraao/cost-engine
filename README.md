@@ -32,12 +32,16 @@ Configure o serviço e os parâmetros do recurso em `events/CALCULATOR.json` e e
 
 ### Comandos
 
+Execute os mesmos comandos usando `make run` e passe os argumentos em `ARGS`:
+
 ```text
-cost-engine ec2 --instance-type <type> --hours <hours> [--region <region>] [--operating-system <os>]
-cost-engine s3 --storage-class <class> --put-requests <count> --get-requests <count> [--region <region>]
+make run ARGS="ec2 --instance-type m5.large --hours 10"
+make run ARGS="s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500"
 ```
 
-No EC2, `--operating-system` é opcional e usa `Linux` por padrão. Em ambos os comandos, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.
+No EC2, `--operating-system` é opcional e usa `Linux` por padrão; `--tenancy` aceita `Shared`, `Dedicated` ou `Host` e usa `Shared` por padrão. Em ambos os comandos, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.
+
+Cada execução mostra a configuração normalizada usada na consulta, independentemente de ter sido informada por flags, argumentos posicionais ou `events/CALCULATOR.json`.
 
 Para consultar a documentação como site local, instale Node.js e npm e use:
 
