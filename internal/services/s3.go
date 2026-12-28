@@ -67,8 +67,12 @@ func ResolveS3Configuration(args []string) (schemas.S3Input, error) {
 		return schemas.S3Input{}, fmt.Errorf("converter quantidade de requisições GET: %w", err)
 	}
 
+	region := validators.DEFAULT_REGION
+	if len(args) == 4 && strings.TrimSpace(args[3]) != "" {
+		region = strings.TrimSpace(args[3])
+	}
 	return schemas.S3Input{
-		Region:       validators.DEFAULT_REGION,
+		Region:       region,
 		StorageClass: strings.ToUpper(strings.TrimSpace(args[0])),
 		PutRequests:  putRequests,
 		GetRequests:  getRequests,
@@ -76,18 +80,16 @@ func ResolveS3Configuration(args []string) (schemas.S3Input, error) {
 }
 
 func GetAWSS3RequestEstimate(ctx context.Context, client s3PricingClient, input schemas.S3Input) (S3RequestEstimate, error) {
-	location, ok := map[string]string{
-		"us-east-1": "US East (N. Virginia)",
-	}[input.Region]
-	if !ok {
-		return S3RequestEstimate{}, fmt.Errorf("região sem mapeamento de pricing do S3: %q", input.Region)
+	region := strings.TrimSpace(input.Region)
+	if region == "" {
+		region = validators.DEFAULT_REGION
 	}
 
-	putPrice, err := getAWSS3RequestPrice(ctx, client, location, "S3-API-Tier1", "Requests-Tier1")
+	putPrice, err := getAWSS3RequestPrice(ctx, client, region, "S3-API-Tier1", "Requests-Tier1")
 	if err != nil {
 		return S3RequestEstimate{}, fmt.Errorf("consultar preço de requisições PUT: %w", err)
 	}
-	getPrice, err := getAWSS3RequestPrice(ctx, client, location, "S3-API-Tier2", "Requests-Tier2")
+	getPrice, err := getAWSS3RequestPrice(ctx, client, region, "S3-API-Tier2", "Requests-Tier2")
 	if err != nil {
 		return S3RequestEstimate{}, fmt.Errorf("consultar preço de requisições GET: %w", err)
 	}
@@ -103,11 +105,11 @@ func GetAWSS3RequestEstimate(ctx context.Context, client s3PricingClient, input 
 	}, nil
 }
 
-func getAWSS3RequestPrice(ctx context.Context, client s3PricingClient, location, group, usageType string) (float64, error) {
+func getAWSS3RequestPrice(ctx context.Context, client s3PricingClient, region, group, usageType string) (float64, error) {
 	output, err := client.GetProducts(ctx, &pricing.GetProductsInput{
 		ServiceCode: aws.String("AmazonS3"),
 		Filters: []types.Filter{
-			{Type: types.FilterTypeTermMatch, Field: aws.String("location"), Value: aws.String(location)},
+			{Type: types.FilterTypeTermMatch, Field: aws.String("regionCode"), Value: aws.String(region)},
 			{Type: types.FilterTypeTermMatch, Field: aws.String("group"), Value: aws.String(group)},
 		},
 		MaxResults: aws.Int32(100),
@@ -152,5 +154,5 @@ func getAWSS3RequestPrice(ctx context.Context, client s3PricingClient, location,
 		}
 	}
 
-	return 0, fmt.Errorf("nenhum preço por requisição encontrado para %s em %s", group, location)
+	return 0, fmt.Errorf("nenhum preço por requisição encontrado para %s na região %s", group, region)
 }
