@@ -39,7 +39,11 @@ Exemplo de configuração:
 
 ## Coletânea de configurações JSON
 
-Os arquivos abaixo são configurações completas. Copie o conteúdo escolhido para `events/CALCULATOR.json` e execute `make run ARGS="ec2"`:
+Os arquivos abaixo são configurações completas. Copie o conteúdo escolhido para `events/CALCULATOR.json` e execute o comando EC2 sem argumentos:
+
+```bash
+go run . ec2
+```
 
 | Arquivo | Configuração |
 | --- | --- |

@@ -32,11 +32,11 @@ Configure o serviço e os parâmetros do recurso em `events/CALCULATOR.json` e e
 
 ### Comandos
 
-Execute os mesmos comandos usando `make run` e passe os argumentos em `ARGS`:
+Execute os comandos diretamente com `go run .`:
 
 ```text
-make run ARGS="ec2 --instance-type m5.large --hours 10"
-make run ARGS="s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500"
+go run . ec2 --instance-type m5.large --hours 10
+go run . s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500
 ```
 
 No EC2, `--operating-system` é opcional e usa `Linux` por padrão; `--tenancy` aceita `Shared`, `Dedicated` ou `Host` e usa `Shared` por padrão. Em ambos os comandos, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.

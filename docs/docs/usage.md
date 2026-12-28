@@ -4,13 +4,6 @@ title: Uso da CLI
 
 # Uso da CLI
 
-Os comandos abaixo também podem ser executados com `make run ARGS="..."`, por exemplo:
-
-```bash
-make run ARGS="ec2 --instance-type m5.large --hours 10"
-make run ARGS="s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500"
-```
-
 ## EC2 com flags
 
 Informe o tipo de instância e as horas de uso. Região, sistema operacional e tenancy são opcionais; os padrões são `us-east-1`, `Linux` e `Shared`:
