@@ -4,7 +4,7 @@ title: Uso da CLI
 
 # Uso da CLI
 
-## EC2 com flags
+## Computação: EC2 com flags
 
 Informe o tipo de instância e as horas de uso. Região, sistema operacional e tenancy são opcionais; os padrões são `us-east-1`, `Linux` e `Shared`:
 
@@ -20,7 +20,7 @@ go run . ec2 --instance-type m5.large --hours 10
 
 Os argumentos posicionais continuam disponíveis, por exemplo `go run . ec2 m5.large 10` ou `go run . ec2 m5.large 10 us-east-1 Linux Dedicated`.
 
-## EC2 usando `events/CALCULATOR.json`
+## Computação: EC2 usando `events/CALCULATOR.json`
 
 Configure `events/CALCULATOR.json`:
 
@@ -45,7 +45,7 @@ go run . ec2
 
 O CLI lê `analysisPeriodHours` e os campos de `currentResourceSettings`. `region` é opcional e usa `us-east-1` quando omitida; `tenancy` também é opcional e usa `Shared`. Informe `operatingSystem` em `currentResourceSettings`.
 
-## S3 com flags
+## Armazenamento de objetos: S3 com flags
 
 Informe a classe de armazenamento e as quantidades de requisições PUT e GET. A região é opcional e, por padrão, usa `us-east-1`:
 
@@ -61,7 +61,7 @@ go run . s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500
 
 Os argumentos posicionais continuam disponíveis, por exemplo `go run . s3 STANDARD 1000 2500`. O endpoint do AWS Pricing permanece em `us-east-1`; a região do recurso é aplicada ao filtro da Price List. O relatório apresenta os subtotais e totais em USD e BRL. A classe de armazenamento é validada e exibida, mas não altera as tarifas de requisição. A estimativa não inclui volume armazenado, recuperação de dados nem transferência.
 
-## S3 usando `events/CALCULATOR.json`
+## Armazenamento de objetos: S3 usando `events/CALCULATOR.json`
 
 Configure o arquivo para o serviço S3:
 
@@ -83,6 +83,10 @@ go run . s3
 ```
 
 O campo `region` em `currentResourceSettings` é opcional e, quando omitido, usa `us-east-1`.
+
+## Funções serverless: AWS Lambda
+
+O fluxo Lambda está em desenvolvimento e ainda não está disponível pela CLI nem pelo `events/CALCULATOR.json`. [O arquivo de referência](../../assets/examples/aws/lambda/LAMBDA.json) mostra os campos previstos: região, quantidade de invocações, duração, memória e arquitetura.
 
 ## Resultado
 

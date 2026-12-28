@@ -6,10 +6,10 @@ import (
 )
 
 func ValidateCurrentResourceSettings(service string, settings []byte) error {
-	/* 
+	/*
 		Função genérica de validação que delega à outra função específica do servico.
 	*/
-	
+
 	switch strings.ToUpper(strings.TrimSpace(service)) {
 	case "EC2":
 		return ValidateEC2CurrentResourceSettings(settings)

@@ -8,7 +8,7 @@ CLI em Go para consultar preços na AWS e estimar custos de recursos.
 | --- | :---: | --- | --- |
 | EC2 | Sim | `events/CALCULATOR.json` | [EC2](assets/examples/aws/ec2/EC2.md) |
 | S3 (requisições) | Sim | `events/CALCULATOR.json` | [S3](assets/examples/aws/s3/S3.md) |
-| Lambda | Sim | - | - |
+| Lambda | Em desenvolvimento | Ainda não suportado | [Referência de configuração](assets/examples/aws/lambda/lambda.md) |
 | Glue | Não | - | - |
 
 Os exemplos de entrada e as explicações por serviço ficam em [`assets/examples/`](assets/examples/). O S3 calcula apenas as requisições informadas; armazenamento, recuperação e transferência de dados não fazem parte da estimativa atual.
@@ -30,29 +30,29 @@ Informe os parâmetros do recurso diretamente no comando usando flags. Os argume
 
 Configure o serviço e os parâmetros do recurso em `events/CALCULATOR.json` e execute o comando sem argumentos. Consulte os [exemplos por serviço](assets/examples/) para ver os formatos de configuração.
 
-### Comandos
+### Comandos por categoria de serviço
 
 Execute os comandos diretamente com `go run .`:
 
+#### Computação: EC2
+
 ```text
-# Fluxo por argumento da CLI
 go run . ec2 --instance-type m5.large --hours 10
-# Fluxo por arquivo de configuração
-# go run . ec2
-
-
-# Fluxo por argumento da CLI
-go run . s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500
-# Fluxo por arquivo de configuração
-go run . s3
-
-# Fluxo por argumento da CLI
-go run . lambda (TODO)
-# Fluxo por arquivo de configuração
-go run . lambda (TODO)
+go run . ec2
 ```
 
-No EC2, `--operating-system` é opcional e usa `Linux` por padrão; `--tenancy` aceita `Shared`, `Dedicated` ou `Host` e usa `Shared` por padrão. Em ambos os comandos, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.
+#### Armazenamento de objetos: S3
+
+```text
+go run . s3 --storage-class STANDARD --put-requests 1000 --get-requests 2500
+go run . s3
+```
+
+#### Funções serverless: Lambda
+
+O fluxo Lambda está em desenvolvimento e ainda não pode ser executado pela CLI. O arquivo [LAMBDA.json](assets/examples/aws/lambda/LAMBDA.json) registra os parâmetros previstos como referência.
+
+No EC2, `--operating-system` é opcional e usa `Linux` por padrão; `--tenancy` aceita `Shared`, `Dedicated` ou `Host` e usa `Shared` por padrão. Em EC2 e S3, `--region` é opcional e usa `us-east-1` por padrão. Não combine flags com argumentos posicionais.
 
 Cada execução mostra a configuração normalizada usada na consulta, independentemente de ter sido informada por flags, argumentos posicionais ou `events/CALCULATOR.json`.
 
@@ -83,6 +83,7 @@ Os testes automatizados ficam no diretório [`tests/`](tests/). Execute-os com `
 │   ├── examples/
 │   │   ├── aws/
 │   │   │   ├── ec2/       # Exemplo e documentação do EC2
+│   │   │   ├── lambda/    # Referência de configuração do Lambda
 │   │   │   └── s3/        # Exemplo e documentação do S3
 │   │   └── gcp/           # Exemplos GCP 
 │   └── images/
