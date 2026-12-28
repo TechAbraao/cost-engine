@@ -7,8 +7,8 @@ import (
 )
 
 func TestValidateCurrentResourceSettingsRejectsUnsupportedService(t *testing.T) {
-	err := validators.ValidateCurrentResourceSettings("Lambda", []byte(`{}`))
-	if err == nil || err.Error() != `serviço não suportado: "Lambda"` {
+	err := validators.ValidateCurrentResourceSettings("Glue", []byte(`{}`))
+	if err == nil || err.Error() != `serviço não suportado: "Glue"` {
 		t.Fatalf("erro = %v, esperado serviço não suportado", err)
 	}
 }

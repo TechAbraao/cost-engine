@@ -15,6 +15,8 @@ func ValidateCurrentResourceSettings(service string, settings []byte) error {
 		return ValidateEC2CurrentResourceSettings(settings)
 	case "S3":
 		return ValidateS3CurrentResourceSettings(settings)
+	case "LAMBDA":
+		return ValidateLambdaCurrentResourceSettings(settings)
 	default:
 		return fmt.Errorf("serviço não suportado: %q", service)
 	}
