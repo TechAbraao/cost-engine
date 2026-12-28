@@ -1,11 +1,12 @@
 {
   "service": "EC2",
-  "description": "",
+  "description": "EC2 Linux com tenancy Dedicated.",
+  "analysisPeriodHours": 30,
   "resourceId": "",
   "currentResourceSettings": {
-    "region": "sa-east-1",
+    "region": "us-east-1",
     "instanceType": "m5.large",
     "operatingSystem": "Linux",
-    "tenancy": "Shared"
+    "tenancy": "Dedicated"
   }
 }

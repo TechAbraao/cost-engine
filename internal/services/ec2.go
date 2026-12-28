@@ -150,8 +150,10 @@ func GetAWSEC2HourlyRate(client ec2PricingClient, instanceType, region, operatin
 			{Type: types.FilterTypeTermMatch, Field: aws.String("regionCode"), Value: aws.String(region)},
 			{Type: types.FilterTypeTermMatch, Field: aws.String("operatingSystem"), Value: aws.String(operatingSystem)},
 			{Type: types.FilterTypeTermMatch, Field: aws.String("tenancy"), Value: aws.String(tenancy)},
+			{Type: types.FilterTypeTermMatch, Field: aws.String("preInstalledSw"), Value: aws.String("NA")},
+			{Type: types.FilterTypeTermMatch, Field: aws.String("capacitystatus"), Value: aws.String("Used")},
 		},
-		MaxResults: aws.Int32(10),
+		MaxResults: aws.Int32(100),
 	})
 	if err != nil {
 		return 0, "", fmt.Errorf("consultar preço da AWS: %w", err)
@@ -172,6 +174,9 @@ func GetAWSEC2HourlyRate(client ec2PricingClient, instanceType, region, operatin
 				hourlyRate, err := strconv.ParseFloat(dimension.PricePerUnit.USD, 64)
 				if err != nil {
 					return 0, "", fmt.Errorf("converter preço por hora: %w", err)
+				}
+				if hourlyRate <= 0 {
+					continue
 				}
 
 				return hourlyRate, result.Product.SKU, nil

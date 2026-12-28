@@ -64,6 +64,7 @@ func (client *fakeEC2PricingClient) GetProducts(_ context.Context, input *pricin
 		client.filters[aws.ToString(filter.Field)] = aws.ToString(filter.Value)
 	}
 	return &pricing.GetProductsOutput{PriceList: []string{
+		`{"product":{"sku":"sku-zero"},"terms":{"OnDemand":{"term":{"priceDimensions":{"rate":{"unit":"Hrs","pricePerUnit":{"USD":"0"}}}}}}}`,
 		`{"product":{"sku":"sku-123"},"terms":{"OnDemand":{"term":{"priceDimensions":{"rate":{"unit":"Hrs","pricePerUnit":{"USD":"0.25"}}}}}}}`,
 	}}, nil
 }
@@ -102,8 +103,10 @@ func TestGetAWSEC2HourlyRateFiltersByRegionOperatingSystemAndTenancy(t *testing.
 	}
 	if client.filters["regionCode"] != "eu-west-1" ||
 		client.filters["operatingSystem"] != "Windows" ||
-		client.filters["tenancy"] != "Dedicated" {
-		t.Fatalf("filtros = %v, esperado regionCode=eu-west-1, operatingSystem=Windows e tenancy=Dedicated", client.filters)
+		client.filters["tenancy"] != "Dedicated" ||
+		client.filters["preInstalledSw"] != "NA" ||
+		client.filters["capacitystatus"] != "Used" {
+		t.Fatalf("filtros = %v, esperado regionCode=eu-west-1, operatingSystem=Windows, tenancy=Dedicated, preInstalledSw=NA e capacitystatus=Used", client.filters)
 	}
 }
 
