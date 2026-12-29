@@ -85,10 +85,10 @@ make docs
 
 O site local fica disponível em http://localhost:3000. Para gerar a versão de produção, execute `make docs-build`.
 
-Para compilar a CLI:
+Para compilar a CLI em `./bin/cost-engine`:
 
 ```bash
-go build -o bin/cost-engine .
+make build
 ```
 
 ## 4. Testes
