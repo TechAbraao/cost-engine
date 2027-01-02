@@ -1,0 +1,13 @@
+{
+    "service": "GLUE",
+    "description": "Estimativa de custo de AWS Glue.",
+    "analysisPeriodHours": 30,
+    "resourceId": "",
+    "currentResourceSettings": {
+        "region": "us-east-1",
+        "workerType": "G.1X",
+        "numberOfWorkers": 5,
+        "runs": 20,
+        "averageDurationMinutes": 15
+    }
+}

@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"os"
+
 	"github.com/TechAbraao/cost-engine/cmd/commands"
 	"github.com/spf13/cobra"
 )
@@ -12,6 +13,7 @@ func RegisterCommands(root *cobra.Command) {
 	root.AddCommand(commands.NewEC2Command())
 	root.AddCommand(commands.NewS3Command())
 	root.AddCommand(commands.NewLambdaCommand())
+	root.AddCommand(commands.NewGlueCommand())
 }
 
 var RootCmd = &cobra.Command{
