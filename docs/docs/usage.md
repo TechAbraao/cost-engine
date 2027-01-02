@@ -119,6 +119,31 @@ go run . lambda
 
 O custo é estimado separando invocações e computação em GB-segundo, com tarifas On-Demand da região e arquitetura selecionadas. O relatório converte o total de USD para BRL. Não inclui free tier, provisioned concurrency, impostos, créditos ou descontos. [Veja também o exemplo JSON do Lambda](../../assets/examples/aws/lambda/LAMBDA.json).
 
+## Jobs ETL: AWS Glue
+
+Informe o tipo e a quantidade de workers, o número de execuções e a duração média de cada execução. A região é opcional e usa `us-east-1` quando omitida:
+
+```bash
+go run . glue --worker-type G.1X --number-of-workers 5 --runs 20 --average-duration-minutes 15 --region us-east-1
+```
+
+Os argumentos posicionais também são aceitos nesta ordem: tipo de worker, quantidade de workers, execuções, duração média em minutos e região. Para carregar a entrada de `events/CALCULATOR.json`, configure `service` como `GLUE` e os campos abaixo em `currentResourceSettings`:
+
+```json
+{
+  "service": "GLUE",
+  "currentResourceSettings": {
+    "region": "us-east-1",
+    "workerType": "G.1X",
+    "numberOfWorkers": 5,
+    "runs": 20,
+    "averageDurationMinutes": 15
+  }
+}
+```
+
+A estimativa consulta a tarifa On-Demand por DPU-hora do grupo `ETL Job run`. Considera workers Spark G e R, duração mínima faturável de um minuto por execução e uso constante da quantidade configurada de workers. Não inclui crawlers, Data Catalog, jobs Python Shell, execução Flex, Glue 6.0+ Gen2/Graviton, free tier, impostos, créditos ou descontos. [Veja também o exemplo JSON do Glue](../../assets/examples/aws/glue/GLUE.json).
+
 ## Resultado
 
 Cada execução mostra no terminal a configuração normalizada usada para consultar os preços, independentemente de ter sido fornecida por flags, argumentos posicionais ou `events/CALCULATOR.json`.
@@ -130,4 +155,5 @@ A conversão para BRL usa a cotação consultada em tempo de execução.
 - A consulta EC2 usa On-Demand e filtra por `instanceType`, `regionCode` e `operatingSystem`.
 - O endpoint da AWS Pricing API usa `us-east-1`; a região do recurso é configurável nos comandos EC2, S3 e Lambda.
 - A estimativa Lambda considera somente o volume informado para a função; não agrega o uso de outras funções da conta.
+- A estimativa Glue cobre somente jobs ETL Spark On-Demand no grupo de preço padrão `ETL Job run`.
 - Impostos, créditos e descontos não são considerados.
