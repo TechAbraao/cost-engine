@@ -9,9 +9,9 @@ CLI em Go para consultar preços na AWS e estimar custos de recursos.
 | EC2 | Sim | `events/CALCULATOR.json` | [EC2](assets/examples/aws/ec2/EC2.md) |
 | S3 (requisições) | Sim | `events/CALCULATOR.json` | [S3](assets/examples/aws/s3/S3.md) |
 | Lambda | Sim | `events/CALCULATOR.json` | [Lambda](assets/examples/aws/lambda/lambda.md) |
-| Glue | Não | - | - |
+| Glue (jobs ETL Spark) | Sim | `events/CALCULATOR.json` | [Exemplo JSON](assets/examples/aws/glue/GLUE.json) |
 
-Os exemplos de entrada e as explicações por serviço ficam em [`assets/examples/`](assets/examples/). O S3 calcula apenas as requisições informadas; armazenamento, recuperação e transferência de dados não fazem parte da estimativa atual.
+Os exemplos de entrada e as explicações por serviço ficam em [`assets/examples/`](assets/examples/). O S3 calcula apenas as requisições informadas; armazenamento, recuperação e transferência de dados não fazem parte da estimativa atual. O Glue estima jobs ETL Spark On-Demand; crawlers, Data Catalog e jobs Python Shell não estão incluídos.
 
 ## 2. Requisitos
 
@@ -55,7 +55,18 @@ go run . lambda --invocations 1000 --duration-ms 250 --memory-mb 512
 go run . lambda
 ```
 
-#### 3.3.4. Flags disponíveis
+#### 3.3.4. Jobs ETL: AWS Glue
+
+Informe o tipo e a quantidade de workers, o número de execuções e a duração média de cada execução:
+
+```text
+go run . glue --worker-type G.1X --number-of-workers 5 --runs 20 --average-duration-minutes 15
+go run . glue
+```
+
+O segundo comando carrega `currentResourceSettings` de `events/CALCULATOR.json`. O exemplo de configuração está em [GLUE.json](assets/examples/aws/glue/GLUE.json). Também são aceitos os workers `G.1X`, `G.2X`, `G.4X`, `G.8X`, `G.12X`, `G.16X`, `R.1X`, `R.2X`, `R.4X` e `R.8X`. A estimativa usa a tarifa On-Demand por DPU-hora do grupo `ETL Job run`, com duração faturável mínima de um minuto por execução; não considera Flex, Glue 6.0+ Gen2/Graviton, free tier, impostos, créditos ou descontos.
+
+#### 3.3.5. Flags disponíveis
 
 | Comando | Flag | Obrigatória | Padrão | Valores ou descrição |
 | --- | --- | :---: | --- | --- |
@@ -73,6 +84,11 @@ go run . lambda
 | `lambda` | `--memory-mb` | Sim | - | Memória configurada, entre 128 e 10240 MB |
 | `lambda` | `--region` | Não | `us-east-1` | Região AWS do recurso |
 | `lambda` | `--architecture` | Não | `x86_64` | `x86_64` ou `arm64` |
+| `glue` | `--worker-type` | Sim | - | Tipo de worker Spark Glue |
+| `glue` | `--number-of-workers` | Sim | - | Quantidade de workers por execução |
+| `glue` | `--runs` | Sim | - | Quantidade de execuções no período |
+| `glue` | `--average-duration-minutes` | Sim | - | Duração média de cada execução, em minutos |
+| `glue` | `--region` | Não | `us-east-1` | Região AWS do recurso |
 
 Não combine flags com argumentos posicionais. Cada execução mostra a configuração normalizada usada na consulta, independentemente de ter sido informada por flags, argumentos posicionais ou `events/CALCULATOR.json`.
 
@@ -103,6 +119,7 @@ Os testes automatizados ficam no diretório [`tests/`](tests/). Execute-os com `
 │   ├── examples/
 │   │   ├── aws/
 │   │   │   ├── ec2/       # Exemplo e documentação do EC2
+│   │   │   ├── glue/      # Exemplo do Glue
 │   │   │   ├── lambda/    # Exemplo e documentação do Lambda
 │   │   │   └── s3/        # Exemplo e documentação do S3
 │   │   └── gcp/           # Exemplos GCP 
